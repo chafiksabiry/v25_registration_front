@@ -19,6 +19,7 @@ import { canGoBackInHistory } from '../hooks/useHistoryBack';
 import { hardNavigate } from '../lib/appNavigation';
 import { isCallcentreProduct, isNomadVisitor, readPendingPlan, telephonySignupDestination } from '../lib/product';
 import { signupJourneyFor } from '../lib/signupJourney';
+import { isCloudReceptionistAccountPath } from '../lib/cloudReceptionist';
 import { OFFERS, activeMark } from '../config/offers';
 import { OfferWordmark } from './Hub/OfferWordmark';
 import { OFFER_RETURN_KEY, readNomadReturn, resolveRegisterBack } from '../lib/offerRegister';
@@ -507,6 +508,7 @@ export default function RegistrationDialog({
     const action = resolveRegisterBack({
       canGoBack: canGoBackInHistory(),
       nomad: nomadBack,
+      receptionist: isCloudReceptionistAccountPath(window.location.pathname),
       returnTo: navState?.returnTo,
       nomadReturn,
       pathname: window.location.pathname,
