@@ -13,11 +13,17 @@ export type AccountOffer = {
   source?: 'subscription' | 'accountProfile' | null;
   /** Pass NOMAD Traveler (21 jours, paiement unique) : présent et vrai seulement pour un tel compte (fiche admin). */
   traveler?: boolean;
+  /** Pass Traveler terminé (date de fin passée ou pass clos), calculé par le serveur à chaque lecture. */
+  travelerEnded?: boolean;
 };
 
 /** Compte NOMAD Traveler (pass de 21 jours) : textes propres dans le bloc « Accès et suppression du compte ». */
 export const isTravelerAccount = (value: AccountOffer | null | undefined): boolean =>
   value?.offer === 'nomad' && value?.traveler === true;
+
+/** Compte Traveler au pass terminé : textes « pass terminé » (bascule automatique, aucune action admin). */
+export const isTravelerPassEnded = (value: AccountOffer | null | undefined): boolean =>
+  isTravelerAccount(value) && value?.travelerEnded === true;
 
 export const OFFER_NAMES: Record<AccountOfferId, string> = { nomad: 'NOMAD', cloud: 'CLOUD' };
 

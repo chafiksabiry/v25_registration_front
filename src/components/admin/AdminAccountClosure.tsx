@@ -70,6 +70,7 @@ export default function AdminAccountClosure({
   name,
   numbers,
   traveler = false,
+  travelerEnded = false,
   onChanged,
   onDeleted,
 }: {
@@ -78,6 +79,8 @@ export default function AdminAccountClosure({
   numbers: string[];
   /** Compte NOMAD Traveler (pass de 21 jours, paiement unique) : textes propres au pass. Autres comptes : textes inchangés. */
   traveler?: boolean;
+  /** Pass Traveler terminé (calculé par le serveur d'après la date de fin) : textes « pass terminé ». */
+  travelerEnded?: boolean;
   onChanged: () => void;
   onDeleted: () => void;
 }) {
@@ -117,7 +120,13 @@ export default function AdminAccountClosure({
           </p>
           <ul className="mt-3 space-y-1.5 text-sm text-slate-600">
             <li className="flex gap-2"><Lock size={16} className="mt-0.5 shrink-0 text-amber-600" /> Connexion bloquée tout de suite (portail et app NOMAD), sessions ouvertes fermées.</li>
-            {traveler ? (
+            {traveler && travelerEnded ? (
+              <>
+                <li className="flex gap-2"><CreditCard size={16} className="mt-0.5 shrink-0 text-amber-600" /> Pass Traveler terminé : aucun prélèvement.</li>
+                <li className="flex gap-2"><Phone size={16} className="mt-0.5 shrink-0 text-amber-600" /> Numéro déjà rendu à la fin du pass.</li>
+                <li className="flex gap-2"><RotateCcw size={16} className="mt-0.5 shrink-0 text-amber-600" /> Réactivation en un clic.</li>
+              </>
+            ) : traveler ? (
               <>
                 <li className="flex gap-2"><CreditCard size={16} className="mt-0.5 shrink-0 text-amber-600" /> <span>Pass Traveler <b className="text-slate-800">non modifié</b> : les 21 jours continuent de courir, sans aucun prélèvement.</span></li>
                 <li className="flex gap-2"><Phone size={16} className="mt-0.5 shrink-0 text-amber-600" /> Numéro conservé jusqu’à la fin du pass ; les appels entrants vont au répondeur.</li>
@@ -157,8 +166,11 @@ export default function AdminAccountClosure({
             <span className="text-sm font-bold text-red-700 bg-red-100 rounded-full px-2 py-0.5">Irréversible</span>
           </p>
           <ul className="mt-3 space-y-1.5 text-sm text-slate-600">
-            <li className="flex gap-2"><CreditCard size={16} className="mt-0.5 shrink-0 text-red-600" /> {traveler ? 'Pass Traveler clos tout de suite, jours restants non remboursés.' : 'Abonnement Stripe résilié immédiatement.'}</li>
-            <li className="flex gap-2"><PhoneOff size={16} className="mt-0.5 shrink-0 text-red-600" /> {shownNumbers ? `Numéro ${shownNumbers} remis en stock.` : 'Numéro remis en stock.'}</li>
+            <li className="flex gap-2"><CreditCard size={16} className="mt-0.5 shrink-0 text-red-600" /> {traveler && travelerEnded ? 'Pass Traveler déjà terminé : rien à résilier.' : traveler ? 'Pass Traveler clos tout de suite, jours restants non remboursés.' : 'Abonnement Stripe résilié immédiatement.'}</li>
+            {/* Pass terminé : numéro déjà rendu, ligne gardée seulement si un numéro est encore rattaché. */}
+            {traveler && travelerEnded && !shownNumbers ? null : (
+              <li className="flex gap-2"><PhoneOff size={16} className="mt-0.5 shrink-0 text-red-600" /> {shownNumbers ? `Numéro ${shownNumbers} remis en stock.` : 'Numéro remis en stock.'}</li>
+            )}
             <li className="flex gap-2"><Database size={16} className="mt-0.5 shrink-0 text-red-600" /> {traveler ? 'Données personnelles supprimées, pièce d’identité comprise.' : 'Données personnelles supprimées.'}</li>
             <li className="flex gap-2"><Mail size={16} className="mt-0.5 shrink-0 text-red-600" /> Email libéré pour une nouvelle inscription.</li>
           </ul>
@@ -168,7 +180,7 @@ export default function AdminAccountClosure({
         </div>
       </div>
       {confirmOpen ? (
-        <DeleteAccountDialog user={user} name={name} numbers={shownNumbers} traveler={traveler} onClose={() => setConfirmOpen(false)} onDeleted={onDeleted} />
+        <DeleteAccountDialog user={user} name={name} numbers={shownNumbers} traveler={traveler} travelerEnded={travelerEnded} onClose={() => setConfirmOpen(false)} onDeleted={onDeleted} />
       ) : null}
     </section>
   );
@@ -180,6 +192,7 @@ export function DeleteAccountDialog({
   name,
   numbers,
   traveler = false,
+  travelerEnded = false,
   onClose,
   onDeleted,
 }: {
@@ -187,6 +200,7 @@ export function DeleteAccountDialog({
   name: string;
   numbers: string;
   traveler?: boolean;
+  travelerEnded?: boolean;
   onClose: () => void;
   onDeleted: () => void;
 }) {
@@ -233,10 +247,14 @@ export function DeleteAccountDialog({
         <div className="px-7 py-5 space-y-4">
           <p className="text-sm font-bold text-slate-700">Ce qui va se passer, dans cet ordre :</p>
           <ul className="space-y-2">
-            {traveler
-              ? step(<CreditCard size={18} />, 'Pass Traveler clos tout de suite', 'Jours restants non remboursés.')
-              : step(<CreditCard size={18} />, 'Abonnement Stripe résilié immédiatement', 'Plus aucun prélèvement. Pas de remboursement automatique du mois en cours.')}
-            {step(<PhoneOff size={18} />, numbers ? `Numéro NOMAD ${numbers} remis en stock` : 'Numéro NOMAD remis en stock', 'Il redevient attribuable à un autre client ; les appels n’arrivent plus.')}
+            {traveler && travelerEnded
+              ? step(<CreditCard size={18} />, 'Pass Traveler déjà terminé', 'Rien à résilier.')
+              : traveler
+                ? step(<CreditCard size={18} />, 'Pass Traveler clos tout de suite', 'Jours restants non remboursés.')
+                : step(<CreditCard size={18} />, 'Abonnement Stripe résilié immédiatement', 'Plus aucun prélèvement. Pas de remboursement automatique du mois en cours.')}
+            {traveler && travelerEnded && !numbers
+              ? null
+              : step(<PhoneOff size={18} />, numbers ? `Numéro NOMAD ${numbers} remis en stock` : 'Numéro NOMAD remis en stock', 'Il redevient attribuable à un autre client ; les appels n’arrivent plus.')}
             {step(<Database size={18} />, 'Données personnelles supprimées', 'Profil, contacts, journal d’appels, messages du répondeur, pièces d’identité.')}
             {step(<Mail size={18} />, 'Email libéré', `${user.email} pourra servir à une nouvelle inscription.`)}
           </ul>
