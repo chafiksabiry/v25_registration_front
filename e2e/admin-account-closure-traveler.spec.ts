@@ -77,10 +77,10 @@ test('compte NOMAD Traveler : textes du pass dans le bloc et la confirmation de 
   const block = page.getByTestId('account-closure');
   for (const line of [
     'Pass Traveler non modifié : les 21 jours continuent de courir, sans aucun prélèvement.',
-    "Numéro conservé jusqu'à la fin du pass ; les appels entrants vont au répondeur.",
+    'Numéro conservé jusqu’à la fin du pass ; les appels entrants vont au répondeur.',
     'Réactivation en un clic tant que le pass court.',
     'Pass Traveler clos tout de suite, jours restants non remboursés.',
-    "Données personnelles supprimées, pièce d'identité comprise.",
+    'Données personnelles supprimées, pièce d’identité comprise.',
     'Email libéré pour une nouvelle inscription.',
   ]) await expect(block).toContainText(line);
   await expect(block).toContainText(/Numéro \+44[\d\s]+ remis en stock\./);
@@ -96,6 +96,8 @@ test('compte NOMAD Traveler : textes du pass dans le bloc et la confirmation de 
   await expect(dialog).toContainText('Jours restants non remboursés.');
   await expect(dialog).not.toContainText('Abonnement Stripe résilié immédiatement');
   await expect(dialog).toContainText('Données personnelles supprimées');
+  const d1 = await measure(page, '[role="dialog"]');
+  expect(d1.small, d1.small.join('\n')).toEqual([]);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'confirmation-traveler-1440.png') });
 });
 
@@ -122,5 +124,7 @@ test('compte NOMAD mensuel : textes inchangés', async ({ page }) => {
   await expect(dialog).toContainText('Abonnement Stripe résilié immédiatement');
   await expect(dialog).toContainText('Plus aucun prélèvement. Pas de remboursement automatique du mois en cours.');
   await expect(dialog).not.toContainText('Traveler');
+  const d2 = await measure(page, '[role="dialog"]');
+  expect(d2.small, d2.small.join('\n')).toEqual([]);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'confirmation-nomad-mensuel-1440.png') });
 });
