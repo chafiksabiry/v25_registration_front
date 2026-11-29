@@ -10,7 +10,7 @@ import { InfoCard, SectionCard, formatDate } from './adminUiUtils';
 import AdminAccountClosure, { DisabledAccountBanner } from './AdminAccountClosure';
 import { companyNumbers, isAccountDisabled } from './accountClosureUtils';
 import AccountOfferBadge from './AccountOfferBadge';
-import { isTravelerAccount, legacyTypeDetail, showsAccountOffer, type AccountOffer } from './accountOfferUtils';
+import { isTravelerAccount, isTravelerPassEnded, legacyTypeDetail, showsAccountOffer, type AccountOffer } from './accountOfferUtils';
 import NomadProfileCard, { type NomadProfile } from './NomadProfileCard';
 import SignupJourneyCard from './SignupJourneyCard';
 import type { SignupJourneySummary } from './signupJourneyUtils';
@@ -224,6 +224,7 @@ export default function AdminUserDetailPage() {
           name={heroName}
           numbers={companyNumbers(detail.financials)}
           traveler={isTravelerAccount(detail.accountOffer)}
+          travelerEnded={isTravelerPassEnded(detail.accountOffer)}
           onChanged={loadDetail}
           onDeleted={() => navigate('/admin/users', { replace: true })}
         />

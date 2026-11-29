@@ -17,18 +17,18 @@ const adminToken = () => {
   return `${head}.${body}.${crypto.createHmac('sha256', 'e2e').update(`${head}.${body}`).digest('base64url')}`;
 };
 
-const detail = (traveler: boolean) => ({
+const detail = (traveler: boolean, ended = false) => ({
   user: { _id: 'b1b1b1b1b1b1b1b1b1b1b1b1', fullName: traveler ? 'Voyageur Test' : 'Nomade Test', email: traveler ? 'voyageur@example.com' : 'nomade@example.com', typeUser: 'call-center', product: 'callcentre', isVerified: true },
   onboarding: null,
   profile: null,
-  financials: { phoneNumbers: [{ phoneNumber: traveler ? '+447700900123' : '+33612345678' }] },
+  financials: { phoneNumbers: ended ? [] : [{ phoneNumber: traveler ? '+447700900123' : '+33612345678' }] },
   platform: null,
-  accountOffer: { offer: 'nomad', product: null, source: 'signup', ...(traveler ? { traveler: true } : {}) },
+  accountOffer: { offer: 'nomad', product: null, source: 'signup', ...(traveler ? { traveler: true, travelerEnded: ended } : {}) },
   nomadProfile: null,
   signupJourney: { recorded: false },
 });
 
-async function openDetail(page: Page, traveler: boolean) {
+async function openDetail(page: Page, traveler: boolean, ended = false) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript((t) => localStorage.setItem('token', t), adminToken());
   await page.route('**/*', async (route) => {
@@ -36,7 +36,7 @@ async function openDetail(page: Page, traveler: boolean) {
     if (url.hostname === 'localhost' || url.hostname === '127.0.0.1') return route.continue();
     if (url.hostname === 'reg.test' || url.hostname === 'company.test') {
       if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
-      const body = /\/admin\/users\/[0-9a-f]{24}$/.test(url.pathname) ? { success: true, data: detail(traveler) } : {};
+      const body = /\/admin\/users\/[0-9a-f]{24}$/.test(url.pathname) ? { success: true, data: detail(traveler, ended) } : {};
       return route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify(body) });
     }
     return route.abort(); // scripts tiers (mesure d'audience, widget) : bloqués
@@ -127,4 +127,34 @@ test('compte NOMAD mensuel : textes inchangés', async ({ page }) => {
   const d2 = await measure(page, '[role="dialog"]');
   expect(d2.small, d2.small.join('\n')).toEqual([]);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'confirmation-nomad-mensuel-1440.png') });
+});
+
+test('compte Traveler au pass terminé (bascule automatique) : textes « pass terminé », pas de numéro à rendre', async ({ page }) => {
+  await openDetail(page, true, true);
+  const block = page.getByTestId('account-closure');
+  for (const line of [
+    'Connexion bloquée tout de suite (portail et app NOMAD), sessions ouvertes fermées.',
+    'Pass Traveler terminé : aucun prélèvement.',
+    'Numéro déjà rendu à la fin du pass.',
+    'Réactivation en un clic.',
+    'Pass Traveler déjà terminé : rien à résilier.',
+    'Données personnelles supprimées, pièce d’identité comprise.',
+    'Email libéré pour une nouvelle inscription.',
+  ]) await expect(block).toContainText(line);
+  await expect(block).not.toContainText('remis en stock');
+  await expect(block).not.toContainText('tant que le pass court');
+  const m = await measure(page, '[data-testid="account-closure"]');
+  expect(m.small, m.small.join('\n')).toEqual([]);
+  expect(m.overflow).toEqual([]);
+  if (SHOTS) await block.screenshot({ path: path.join(SHOTS, 'bloc-traveler-termine-1440.png') });
+
+  await page.getByRole('button', { name: /Supprimer le compte…/ }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('Pass Traveler déjà terminé');
+  await expect(dialog).toContainText('Rien à résilier.');
+  await expect(dialog).not.toContainText('remis en stock');
+  await expect(dialog).not.toContainText('Jours restants non remboursés.');
+  const d = await measure(page, '[role="dialog"]');
+  expect(d.small, d.small.join('\n')).toEqual([]);
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'confirmation-traveler-termine-1440.png') });
 });
