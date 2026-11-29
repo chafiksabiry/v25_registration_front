@@ -23,10 +23,10 @@ describe('Bloc « Accès et suppression du compte » : compte NOMAD Traveler', (
     for (const line of [
       'Connexion bloquée tout de suite (portail et app NOMAD), sessions ouvertes fermées.',
       'Pass Traveler non modifié : les 21 jours continuent de courir, sans aucun prélèvement.',
-      "Numéro conservé jusqu'à la fin du pass ; les appels entrants vont au répondeur.",
+      'Numéro conservé jusqu’à la fin du pass ; les appels entrants vont au répondeur.',
       'Réactivation en un clic tant que le pass court.',
       'Pass Traveler clos tout de suite, jours restants non remboursés.',
-      "Données personnelles supprimées, pièce d'identité comprise.",
+      'Données personnelles supprimées, pièce d’identité comprise.',
       'Email libéré pour une nouvelle inscription.',
     ]) expect(text).toContain(line);
     expect(text).toMatch(/Numéro \+44[\d\s]+ remis en stock\./);

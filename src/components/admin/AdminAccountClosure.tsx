@@ -120,7 +120,7 @@ export default function AdminAccountClosure({
             {traveler ? (
               <>
                 <li className="flex gap-2"><CreditCard size={16} className="mt-0.5 shrink-0 text-amber-600" /> <span>Pass Traveler <b className="text-slate-800">non modifié</b> : les 21 jours continuent de courir, sans aucun prélèvement.</span></li>
-                <li className="flex gap-2"><Phone size={16} className="mt-0.5 shrink-0 text-amber-600" /> {"Numéro conservé jusqu'à la fin du pass ; les appels entrants vont au répondeur."}</li>
+                <li className="flex gap-2"><Phone size={16} className="mt-0.5 shrink-0 text-amber-600" /> Numéro conservé jusqu’à la fin du pass ; les appels entrants vont au répondeur.</li>
                 <li className="flex gap-2"><RotateCcw size={16} className="mt-0.5 shrink-0 text-amber-600" /> Réactivation en un clic tant que le pass court.</li>
               </>
             ) : (
@@ -159,7 +159,7 @@ export default function AdminAccountClosure({
           <ul className="mt-3 space-y-1.5 text-sm text-slate-600">
             <li className="flex gap-2"><CreditCard size={16} className="mt-0.5 shrink-0 text-red-600" /> {traveler ? 'Pass Traveler clos tout de suite, jours restants non remboursés.' : 'Abonnement Stripe résilié immédiatement.'}</li>
             <li className="flex gap-2"><PhoneOff size={16} className="mt-0.5 shrink-0 text-red-600" /> {shownNumbers ? `Numéro ${shownNumbers} remis en stock.` : 'Numéro remis en stock.'}</li>
-            <li className="flex gap-2"><Database size={16} className="mt-0.5 shrink-0 text-red-600" /> {traveler ? "Données personnelles supprimées, pièce d'identité comprise." : 'Données personnelles supprimées.'}</li>
+            <li className="flex gap-2"><Database size={16} className="mt-0.5 shrink-0 text-red-600" /> {traveler ? 'Données personnelles supprimées, pièce d’identité comprise.' : 'Données personnelles supprimées.'}</li>
             <li className="flex gap-2"><Mail size={16} className="mt-0.5 shrink-0 text-red-600" /> Email libéré pour une nouvelle inscription.</li>
           </ul>
           <button type="button" className="admin-btn-danger-outline mt-4" disabled={busy} onClick={() => setConfirmOpen(true)}>
@@ -213,7 +213,7 @@ export function DeleteAccountDialog({
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-red-600 border border-red-100">{icon}</span>
       <span>
         <b className="block text-slate-900 text-sm">{title}</b>
-        <span className="text-[13px] text-slate-600">{text}</span>
+        <span className="text-sm text-slate-600">{text}</span>
       </span>
     </li>
   );
@@ -240,7 +240,7 @@ export function DeleteAccountDialog({
             {step(<Database size={18} />, 'Données personnelles supprimées', 'Profil, contacts, journal d’appels, messages du répondeur, pièces d’identité.')}
             {step(<Mail size={18} />, 'Email libéré', `${user.email} pourra servir à une nouvelle inscription.`)}
           </ul>
-          <p className="text-xs text-slate-500 flex gap-1.5">
+          <p className="text-sm text-slate-500 flex gap-1.5">
             <Info size={14} className="mt-0.5 shrink-0" /> Les factures déjà émises restent chez Stripe (obligation comptable). Une ligne sans donnée personnelle est gardée dans le journal d’administration (qui, quand).
           </p>
           <label className="block">
