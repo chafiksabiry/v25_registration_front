@@ -11,7 +11,13 @@ export type AccountOffer = {
   offer: AccountOfferId | null;
   product?: CloudProductId | string | null;
   source?: 'subscription' | 'accountProfile' | null;
+  /** Pass NOMAD Traveler (21 jours, paiement unique) : présent et vrai seulement pour un tel compte (fiche admin). */
+  traveler?: boolean;
 };
+
+/** Compte NOMAD Traveler (pass de 21 jours) : textes propres dans le bloc « Accès et suppression du compte ». */
+export const isTravelerAccount = (value: AccountOffer | null | undefined): boolean =>
+  value?.offer === 'nomad' && value?.traveler === true;
 
 export const OFFER_NAMES: Record<AccountOfferId, string> = { nomad: 'NOMAD', cloud: 'CLOUD' };
 
