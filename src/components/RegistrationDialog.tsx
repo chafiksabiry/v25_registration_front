@@ -28,6 +28,9 @@ import { Trans, useTranslation } from 'react-i18next';
 import { LegalViewerModal } from './legal/LegalViewerModal';
 import { trackSignUpConversion } from '../lib/tracking/conversions';
 import { isMissingPhoneError, isValidOptionalPhone, phonePlaceholder } from '../lib/phoneField';
+import { useInviteCode } from '../hooks/useInviteCode';
+import { InviteCodeField, LaunchOfferPill } from './InviteCodeField';
+import { isAccepted, isRefused, saveInviteCodeAfterSignup } from '../lib/launchOffer';
 
 type Step = RegisterFormStep | 'success';
 
@@ -95,6 +98,9 @@ export default function RegistrationDialog({
   const offerId = activeOffer && ['taas', 'cloud', 'nomad'].includes(activeOffer.id) ? (activeOffer.id as 'taas' | 'cloud' | 'nomad') : null;
   const legalAudience = defaultUserType === 'rep' ? 'rep' : defaultUserType === 'call-center' ? 'callcenter' : 'company';
   const syncedBrowserStep = useRef(false);
+  // Opération « 1 mois offert » (recette) : code d'invitation facultatif, inscription NOMAD seulement, masqué si l'opération est fermée.
+  const invite = useInviteCode(defaultUserType === 'call-center' && isNomadVisitor());
+  const inviteAccepted = invite.open && isAccepted(invite.state);
 
   useEffect(() => {
     if (defaultUserType) {
@@ -190,6 +196,18 @@ export default function RegistrationDialog({
       setToken(token);
       syncSessionUserIdCookie(token);
 
+      // Compte créé et session obtenue : code d'invitation enregistré sur le compte (ne prend aucune place). Jamais bloquant :
+      // un refus ou une panne garde le code dans le navigateur pour la mise en route.
+      if (invite.open) {
+        await saveInviteCodeAfterSignup({
+          api: invite.api,
+          state: invite.stateForSave(),
+          token,
+          session: (() => { try { return sessionStorage; } catch { return undefined; } })(),
+          local: (() => { try { return localStorage; } catch { return undefined; } })(),
+        });
+      }
+
       const pendingUserType = localStorage.getItem('pendingUserType');
       if (pendingUserType) {
         try {
@@ -274,6 +292,17 @@ export default function RegistrationDialog({
           if (formData.fullName.trim().length < 3) {
             newErrors.name = t('register.errName', 'Please enter your full name');
           } else {
+            // Code d'invitation pas encore vérifié : vérification, et un refus s'affiche une fois avant de passer à l'e-mail.
+            // Un code refusé déjà affiché ne retient jamais : « Continuer » passe à l'étape suivante (le code n'est pas enregistré).
+            if (invite.open && invite.value && !isRefused(invite.state)) {
+              setIsLoading(true);
+              try {
+                const checked = await invite.verify();
+                if (isRefused(checked)) break;
+              } finally {
+                setIsLoading(false);
+              }
+            }
             pushStep('email');
           }
           break;
@@ -537,7 +566,7 @@ export default function RegistrationDialog({
           {/* Left Side - Brand Section */}
           <div className="hidden lg:flex lg:col-span-2 flex-col justify-between p-10 xl:p-12 bg-gradient-to-b from-[#0a0a18] via-[#0d0d1f] to-[#0a0a18] text-white relative border-r border-white/10">
             <div className="absolute inset-0 bg-[length:32px_32px] opacity-[0.03]" style={{ backgroundImage: 'radial-gradient(circle, white 1px, transparent 1px)' }} />
-            <AuthSidePanel journey kind={telephonyContext ? 'telephony' : defaultUserType === 'rep' ? 'rep' : defaultUserType === 'company' ? 'company' : 'neutral'} />
+            <AuthSidePanel journey kind={telephonyContext ? 'telephony' : defaultUserType === 'rep' ? 'rep' : defaultUserType === 'company' ? 'company' : 'neutral'} badge={inviteAccepted && step !== 'success' ? <LaunchOfferPill /> : null} />
           </div>
 
           {/* Right Side - Form Section */}
@@ -573,6 +602,8 @@ export default function RegistrationDialog({
               )}
 
               <div className="text-center mb-8 lg:text-left">
+                {/* Sous 1024 px, le panneau de gauche est masqué : pastille « 1 mois offert » au-dessus du titre. */}
+                {inviteAccepted && step !== 'success' ? <LaunchOfferPill className="mb-[18px] lg:hidden" /> : null}
                 <h2 className="text-3xl font-extrabold text-white mb-2">
                   {step === 'name' ? t('register.titleName', 'Create Account') :
                     step === 'email' ? t('register.titleEmail', 'Contact Details') :
@@ -616,6 +647,7 @@ export default function RegistrationDialog({
                       />
                     </div>
                     {errors.name && <p className="text-red-400 text-sm pl-2">{errors.name}</p>}
+                    {invite.open ? <InviteCodeField invite={invite} /> : null}
                   </div>
                 )}
 

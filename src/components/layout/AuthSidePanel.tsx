@@ -15,7 +15,7 @@ import { isNomadVisitor } from '../../lib/product';
  * `journey` : frise des temps de l'ouverture de Téléphonie, seulement sur l'inscription (pas sur la connexion, où elle
  * n'a pas de sens) ; deux temps pour Nomad Solo, qui n'a pas d'étape « Nom ».
  */
-export function AuthSidePanel({ kind, journey = false }: { kind: BrandKind; journey?: boolean }) {
+export function AuthSidePanel({ kind, journey = false, badge = null }: { kind: BrandKind; journey?: boolean; badge?: React.ReactNode }) {
   return (
     <div className="relative z-10 flex h-full flex-col justify-center text-center lg:text-left">
       <div className="mb-7 [@media(max-height:1000px)]:hidden">
@@ -32,6 +32,8 @@ export function AuthSidePanel({ kind, journey = false }: { kind: BrandKind; jour
           </div>
         )}
       </div>
+      {/* Pastille au-dessus du titre (ex. « 1 mois offert » de l'inscription NOMAD quand un code est accepté). */}
+      {badge ? <div className="mb-[18px]">{badge}</div> : null}
       <BrandText kind={kind} />
       {kind === 'telephony' && journey ? <JourneyTimeline current={1} solo={isNomadVisitor()} /> : null}
     </div>
