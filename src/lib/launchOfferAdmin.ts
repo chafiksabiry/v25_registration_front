@@ -1,0 +1,478 @@
+import axios from 'axios';
+import { launchOfferBase } from './launchOffer';
+
+/**
+ * Tableau d'administration (T18) de l'opération « 1 mois offert » HARX Nomad + parrainage (recette).
+ * Routes serveur (v25_comporchestrator_back, PR #323), JWT admin du tableau de bord (`typeUser === 'admin'`, sinon 401) :
+ *  - GET  /api/nomad/launch-offer/admin/summary?filter=all|open|closed
+ *  - GET  /api/nomad/launch-offer/admin/referrers
+ *  - GET  /api/nomad/launch-offer/admin/to-review
+ *  - POST /api/nomad/launch-offer/admin/credits/:id/decision  { decision: 'grant' | 'reject' }
+ * Ce fichier ne contient que des fonctions pures (testées) et le client HTTP.
+ */
+
+export type LaunchFilter = 'all' | 'open' | 'closed';
+
+export type LaunchTally = {
+  signedUp: number;
+  identityVerified: number;
+  cardAdded: number;
+  paying: number;
+  stoppedWithoutCard: number;
+};
+
+export type LaunchCode = LaunchTally & {
+  code: string;
+  kind: 'channel' | 'referral';
+  channel: string | null;
+  country: string | null;
+  referrerFirstName?: string | null;
+  used: number;
+  cap: number | null;
+  open: boolean;
+};
+
+export type LaunchPool = { pool: string; label?: string; cap: number; used: number };
+
+export type LaunchSummary = {
+  offer: { offer?: string; open: boolean; endsAt?: string };
+  totals: LaunchTally & { cap: number; used: number };
+  pools: LaunchPool[];
+  codes: LaunchCode[];
+  channels: Array<LaunchTally & { channel: string; label?: string }>;
+  countries: Array<LaunchTally & { country: string }>;
+};
+
+export type CreditStatus = 'granted' | 'pending' | 'skipped' | 'suspended' | 'reverted';
+
+export type LaunchReferrer = {
+  referrerUserId?: string | null;
+  referrerCompanyId?: string | null;
+  firstName?: string | null;
+  code: string;
+  referrals: number;
+  maxReferrals: number;
+  paying: number;
+  monthsEarned: number;
+  maxMonths: number;
+  credits: Array<{ id?: string; status: CreditStatus; reason?: string | null; amount?: number | null; currency?: string | null; at?: string | null }>;
+};
+
+export type ReviewItem = {
+  kind: 'redemption' | 'credit';
+  id: string;
+  code: string | null;
+  companyId: string | null;
+  flags: Array<string | null>;
+  at: string | null;
+};
+
+export type DecisionResult = { status: CreditStatus | string; reason?: string; amount?: number; currency?: string };
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// Textes T18 (français, mot pour mot).
+
+export const LAUNCH_ADMIN_TITLE = 'Opération « 1 mois offert »';
+
+export const FILTER_OPTIONS: Array<{ value: LaunchFilter; label: string }> = [
+  { value: 'all', label: 'Toutes les opérations' },
+  { value: 'open', label: 'Ouvertes' },
+  { value: 'closed', label: 'Closes' },
+];
+
+export const CODE_COLUMNS = [
+  'Code',
+  'Canal',
+  'Pays',
+  'Places utilisées / plafond',
+  'Inscrits',
+  'Identité vérifiée',
+  'Carte ajoutée',
+  'Payants',
+  'Arrêtés sans carte',
+] as const;
+
+export const TALLY_COLUMNS = ['Inscrits', 'Identité vérifiée', 'Carte ajoutée', 'Payants', 'Arrêtés sans carte'] as const;
+
+export const REFERRER_COLUMNS = ['Parrain', 'Code', 'Filleuls', 'Filleuls payants', 'Mois gagnés'] as const;
+
+/** Canaux T18 ; mêmes libellés que le serveur (CHANNEL_LABELS), utilisés si la réponse n'en donne pas. */
+export const CHANNEL_LABELS: Record<string, string> = {
+  fr_referral: 'Parrainage FR',
+  fr_facebook: 'Groupes Facebook FR',
+  us: 'États-Unis',
+  uk: 'Royaume-Uni',
+  ca: 'Canada',
+  us_referral: 'Parrainage US',
+  uk_referral: 'Parrainage UK',
+  ca_referral: 'Parrainage CA',
+};
+
+export const CHANNEL_ORDER = ['fr_referral', 'fr_facebook', 'us', 'uk', 'ca', 'us_referral', 'uk_referral', 'ca_referral'];
+
+export const COUNTRY_LABELS: Record<string, string> = { FR: 'France', US: 'États-Unis', GB: 'Royaume-Uni', CA: 'Canada' };
+
+const CHANNEL_CODE_ORDER = ['NOMADFB', 'NOMADUS', 'NOMADUK', 'NOMADCA'];
+
+export const channelLabel = (channel: string | null | undefined, fromServer?: string | null): string =>
+  (fromServer && fromServer.trim()) || (channel ? CHANNEL_LABELS[channel] || channel : '—');
+
+export const countryLabel = (country: string | null | undefined): string => (country ? COUNTRY_LABELS[country] || country : '—');
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// Formatage.
+
+const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+
+export const formatCount = (v: unknown): string => num(v).toLocaleString('fr-FR');
+
+/** « x / y » ; plafond inconnu => « x ». */
+export const formatRatio = (used: unknown, cap: unknown): string =>
+  typeof cap === 'number' && Number.isFinite(cap) ? `${formatCount(used)} / ${formatCount(cap)}` : formatCount(used);
+
+/** Part remplie, bornée à 0–100 (barre de progression). Plafond nul ou inconnu => 0. */
+export function fillPercent(used: unknown, cap: unknown): number {
+  const c = num(cap);
+  if (c <= 0) return 0;
+  return Math.max(0, Math.min(100, Math.round((num(used) / c) * 100)));
+}
+
+const parisParts = (iso: string | null | undefined) => {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(d);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? '';
+  return { day: get('day'), month: get('month'), year: get('year'), hour: get('hour'), minute: get('minute') };
+};
+
+/** JJ/MM/AAAA, heure de Paris ; date absente ou illisible => « — ». */
+export function formatDateFr(iso: string | null | undefined): string {
+  const p = parisParts(iso);
+  return p ? `${p.day}/${p.month}/${p.year}` : '—';
+}
+
+/** JJ/MM/AAAA à HH:MM, heure de Paris. */
+export function formatDateTimeFr(iso: string | null | undefined): string {
+  const p = parisParts(iso);
+  return p ? `${p.day}/${p.month}/${p.year} à ${p.hour}:${p.minute}` : '—';
+}
+
+/** Montant en centimes => « 19,99 € ». */
+export function formatCentsFr(amount: number | null | undefined, currency: string | null | undefined): string {
+  if (typeof amount !== 'number' || !Number.isFinite(amount)) return '—';
+  try {
+    return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: (currency || 'EUR').toUpperCase() }).format(amount / 100);
+  } catch {
+    return `${(amount / 100).toFixed(2)} ${currency || ''}`.trim();
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// États.
+
+export type CodeState = { label: string; tone: 'success' | 'warning' | 'neutral' };
+
+/** Pastille d'état d'un code : ouvert, complet (plafond atteint) ou fermé (opération close, code désactivé ou expiré). */
+export function codeState(row: Pick<LaunchCode, 'open' | 'used' | 'cap'>): CodeState {
+  if (row.open) return { label: 'Ouvert', tone: 'success' };
+  if (typeof row.cap === 'number' && row.cap > 0 && row.used >= row.cap) return { label: 'Complet', tone: 'warning' };
+  return { label: 'Fermé', tone: 'neutral' };
+}
+
+export type CodeRow = LaunchTally & {
+  key: string;
+  code: string;
+  /** Nombre de codes regroupés (codes parrains « NOMAD + prénom »), 1 pour un code de canal. */
+  count: number;
+  channel: string;
+  country: string;
+  used: number;
+  cap: number | null;
+  open: boolean;
+};
+
+const addTally = (a: LaunchTally, b: Partial<LaunchTally>): LaunchTally => ({
+  signedUp: a.signedUp + num(b.signedUp),
+  identityVerified: a.identityVerified + num(b.identityVerified),
+  cardAdded: a.cardAdded + num(b.cardAdded),
+  paying: a.paying + num(b.paying),
+  stoppedWithoutCard: a.stoppedWithoutCard + num(b.stoppedWithoutCard),
+});
+
+export const EMPTY_TALLY: LaunchTally = { signedUp: 0, identityVerified: 0, cardAdded: 0, paying: 0, stoppedWithoutCard: 0 };
+
+/**
+ * Lignes du tableau « Par code » : codes de canal dans l'ordre NOMADFB, NOMADUS, NOMADUK, NOMADCA, puis les codes parrains
+ * regroupés en une ligne « NOMAD + prénom » (le détail est dans « Parrains »).
+ */
+export function codeRows(codes: LaunchCode[] | null | undefined): CodeRow[] {
+  const list = Array.isArray(codes) ? codes : [];
+  const channelCodes = list
+    .filter((c) => c.kind !== 'referral')
+    .sort((a, b) => {
+      const ia = CHANNEL_CODE_ORDER.indexOf(a.code);
+      const ib = CHANNEL_CODE_ORDER.indexOf(b.code);
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.code.localeCompare(b.code);
+    })
+    .map<CodeRow>((c) => ({
+      ...addTally(EMPTY_TALLY, c),
+      key: c.code,
+      code: c.code,
+      count: 1,
+      channel: channelLabel(c.channel),
+      country: countryLabel(c.country),
+      used: num(c.used),
+      cap: typeof c.cap === 'number' ? c.cap : null,
+      open: c.open === true,
+    }));
+  const referral = list.filter((c) => c.kind === 'referral');
+  if (!referral.length) return channelCodes;
+  const tally = referral.reduce((acc, c) => addTally(acc, c), EMPTY_TALLY);
+  return [
+    ...channelCodes,
+    {
+      ...tally,
+      key: 'referral',
+      code: 'NOMAD + prénom',
+      count: referral.length,
+      channel: 'Parrainage',
+      country: 'Tous pays',
+      used: referral.reduce((a, c) => a + num(c.used), 0),
+      cap: referral.reduce((a, c) => a + (typeof c.cap === 'number' ? c.cap : 0), 0) || null,
+      open: referral.some((c) => c.open === true),
+    },
+  ];
+}
+
+/** Somme des colonnes de comptage des lignes affichées (ligne « Total »). */
+export const sumTally = (rows: Array<Partial<LaunchTally>>): LaunchTally => rows.reduce<LaunchTally>((acc, r) => addTally(acc, r), EMPTY_TALLY);
+
+/** Canaux dans l'ordre T18, libellés T18. */
+export function channelRows(channels: LaunchSummary['channels'] | null | undefined) {
+  const list = Array.isArray(channels) ? channels : [];
+  return [...list]
+    .sort((a, b) => {
+      const ia = CHANNEL_ORDER.indexOf(a.channel);
+      const ib = CHANNEL_ORDER.indexOf(b.channel);
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+    })
+    .map((c) => ({ ...addTally(EMPTY_TALLY, c), key: c.channel, label: channelLabel(c.channel, c.label) }));
+}
+
+export function countryRows(countries: LaunchSummary['countries'] | null | undefined) {
+  const list = Array.isArray(countries) ? countries : [];
+  return list.map((c) => ({ ...addTally(EMPTY_TALLY, c), key: c.country, label: countryLabel(c.country) }));
+}
+
+/** Réserves de places : utilisées, plafond, restantes (jamais négatif). */
+export function poolRows(pools: LaunchPool[] | null | undefined) {
+  const list = Array.isArray(pools) ? pools : [];
+  const order = ['fr_facebook', 'fr_referral', 'US', 'GB', 'CA'];
+  return [...list]
+    .sort((a, b) => {
+      const ia = order.indexOf(a.pool);
+      const ib = order.indexOf(b.pool);
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+    })
+    .map((p) => ({
+      key: p.pool,
+      label: (p.label && p.label.trim()) || p.pool,
+      used: num(p.used),
+      cap: num(p.cap),
+      remaining: Math.max(0, num(p.cap) - num(p.used)),
+    }));
+}
+
+/** « 1 place restante », « 12 places restantes », « Plus aucune place ». */
+export function remainingLabel(remaining: number): string {
+  if (remaining <= 0) return 'Plus aucune place';
+  return remaining === 1 ? '1 place restante' : `${formatCount(remaining)} places restantes`;
+}
+
+/** Chiffres de la bannière et des cartes. */
+export function headline(summary: LaunchSummary | null, referrers: LaunchReferrer[] = []) {
+  const t = summary?.totals;
+  const used = num(t?.used);
+  const cap = num(t?.cap);
+  const paying = num(t?.paying);
+  const stopped = num(t?.stoppedWithoutCard);
+  const ended = paying + stopped;
+  const inTrial = Math.max(0, num(t?.signedUp) - paying - stopped);
+  const suspended = referrers.reduce((a, r) => a + (r.credits || []).filter((c) => c.status === 'suspended').length, 0);
+  return {
+    used,
+    cap,
+    notTaken: Math.max(0, cap - used),
+    inTrial,
+    cardAdded: num(t?.cardAdded),
+    paying,
+    stopped,
+    ended,
+    conversion: ended > 0 ? Math.round((paying / ended) * 100) : null,
+    monthsEarned: referrers.reduce((a, r) => a + num(r.monthsEarned), 0),
+    referrerCount: referrers.length,
+    activeReferrers: referrers.filter((r) => num(r.referrals) > 0).length,
+    suspended,
+  };
+}
+
+export const plural = (n: number, one: string, many: string): string => `${formatCount(n)} ${n > 1 ? many : one}`;
+
+/** Parrains triés par nombre de filleuls (puis filleuls payants, puis code). */
+export function sortReferrers(list: LaunchReferrer[] | null | undefined): LaunchReferrer[] {
+  return [...(Array.isArray(list) ? list : [])].sort(
+    (a, b) => num(b.referrals) - num(a.referrals) || num(b.paying) - num(a.paying) || String(a.code).localeCompare(String(b.code)),
+  );
+}
+
+/** Pastilles de la colonne « Mois appliqués » d'un parrain. */
+export function referrerPills(r: LaunchReferrer): Array<{ label: string; tone: 'success' | 'warning' | 'neutral' | 'danger' }> {
+  const pills: Array<{ label: string; tone: 'success' | 'warning' | 'neutral' | 'danger' }> = [];
+  const credits = r.credits || [];
+  if (num(r.maxMonths) > 0 && num(r.monthsEarned) >= num(r.maxMonths)) pills.push({ label: 'Plafond atteint', tone: 'success' });
+  const suspended = credits.filter((c) => c.status === 'suspended').length;
+  if (suspended) pills.push({ label: suspended > 1 ? `${suspended} suspendus` : '1 suspendu', tone: 'warning' });
+  const reverted = credits.filter((c) => c.status === 'reverted').length;
+  if (reverted) pills.push({ label: reverted > 1 ? `${reverted} annulés` : '1 annulé', tone: 'danger' });
+  return pills;
+}
+
+/** Mois déjà appliqués au solde Stripe du parrain : « 07/02 · 19,99 € ». */
+export function grantedCredits(r: LaunchReferrer): string[] {
+  return (r.credits || [])
+    .filter((c) => c.status === 'granted')
+    .map((c) => `${formatDateFr(c.at ?? null)} · ${formatCentsFr(c.amount ?? null, c.currency ?? null)}`);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// « À vérifier ».
+
+export const FLAG_LABELS: Record<string, string> = {
+  same_ip_as_referrer: 'Même adresse IP que le parrain',
+  same_device: 'Même appareil que d’autres inscriptions',
+  same_card: 'Même carte bancaire',
+  same_identity_as_referrer: 'Même identité que le parrain',
+};
+
+/** Signaux d'un élément : `flags` d'un mois offert, ou motif `flags:a,b` d'un crédit parrain suspendu. */
+export function parseFlags(flags: Array<string | null | undefined> | null | undefined): string[] {
+  const out: string[] = [];
+  for (const raw of Array.isArray(flags) ? flags : []) {
+    if (typeof raw !== 'string' || !raw.trim()) continue;
+    const body = raw.startsWith('flags:') ? raw.slice('flags:'.length) : raw;
+    for (const f of body.split(',')) {
+      const v = f.trim();
+      if (v && !out.includes(v)) out.push(v);
+    }
+  }
+  return out;
+}
+
+export const flagLabel = (flag: string): string => FLAG_LABELS[flag] || flag;
+
+/** Seul un crédit parrain suspendu se décide ici ; un mois offert signalé est seulement montré. */
+export const canDecide = (item: Pick<ReviewItem, 'kind'>): boolean => item.kind === 'credit';
+
+export function reviewTitle(item: ReviewItem): string {
+  return item.kind === 'credit' ? 'Mois parrain suspendu' : 'Mois offert signalé';
+}
+
+/** Ligne de détail : « Code NOMADSARA · société 665f… · 12/12/2026 à 10:40 ». */
+export function reviewMeta(item: ReviewItem): string {
+  const parts: string[] = [];
+  if (item.code) parts.push(item.kind === 'credit' ? `Code parrain ${item.code}` : `Code ${item.code}`);
+  if (item.companyId) parts.push(item.kind === 'credit' ? `société du filleul ${item.companyId}` : `société ${item.companyId}`);
+  if (item.at) parts.push(formatDateTimeFr(item.at));
+  return parts.join(' · ');
+}
+
+/** Message après une décision (réponse de POST /admin/credits/:id/decision). */
+export function decisionMessage(decision: 'grant' | 'reject', result: DecisionResult | null | undefined): { text: string; tone: 'success' | 'warning' } {
+  const status = result?.status;
+  if (decision === 'reject') return { text: 'Mois parrain refusé : aucun crédit ne sera versé.', tone: 'success' };
+  if (status === 'granted') {
+    const amount = typeof result?.amount === 'number' ? ` (${formatCentsFr(result.amount, result.currency)})` : '';
+    return { text: `Mois parrain accordé${amount} : crédité sur le solde Stripe du parrain.`, tone: 'success' };
+  }
+  if (status === 'skipped' && result?.reason === 'max_months') {
+    return { text: 'Validé, mais le parrain a déjà 3 mois gagnés : aucun crédit versé.', tone: 'warning' };
+  }
+  if (status === 'skipped' && result?.reason === 'referrer_stopped') {
+    return { text: 'Validé, mais le parrain n’a plus d’abonnement actif : aucun crédit versé.', tone: 'warning' };
+  }
+  if (status === 'pending') return { text: 'Validé : le crédit Stripe n’a pas encore abouti, il est réessayé automatiquement.', tone: 'warning' };
+  return { text: 'Décision enregistrée.', tone: 'success' };
+}
+
+/** Message d'erreur lisible pour l'admin. */
+export function adminErrorMessage(e: unknown): string {
+  const status = axios.isAxiosError(e) ? e.response?.status : (e as { status?: number } | null)?.status;
+  const code = axios.isAxiosError(e) ? (e.response?.data as { code?: string } | undefined)?.code : undefined;
+  if (status === 401 || status === 403) return 'Accès refusé par le serveur : reconnectez-vous avec un compte administrateur.';
+  if (code === 'CREDIT_NOT_FOUND') return 'Ce mois parrain n’est plus suspendu : il a déjà été traité.';
+  if (status === 404) return 'Le serveur ne connaît pas encore cette page (opération non déployée sur ce serveur).';
+  if (status && status >= 500) return 'Erreur du serveur. Réessayez dans un instant.';
+  return 'Serveur injoignable. Vérifiez la connexion et réessayez.';
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// Export CSV (tableau « Par code », colonnes T18), séparateur « ; » pour un tableur français.
+
+const csvCell = (v: unknown): string => {
+  const s = String(v ?? '');
+  return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+
+export function codesCsv(rows: CodeRow[]): string {
+  const lines = [CODE_COLUMNS.map(csvCell).join(';')];
+  for (const r of rows) {
+    lines.push(
+      [
+        r.count > 1 ? `${r.code} (${r.count} codes)` : r.code,
+        r.channel,
+        r.country,
+        r.cap == null ? String(r.used) : `${r.used} / ${r.cap}`,
+        r.signedUp,
+        r.identityVerified,
+        r.cardAdded,
+        r.paying,
+        r.stoppedWithoutCard,
+      ].map(csvCell).join(';'),
+    );
+  }
+  return `﻿${lines.join('\r\n')}\r\n`;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// Client HTTP (jeton admin de la session ouverte, comme la revue des pièces d'identité).
+
+export const launchOfferAdminBase = (base: string = launchOfferBase()): string => `${base.replace(/\/$/, '')}/admin`;
+
+async function call<T>(method: 'get' | 'post', path: string, data?: unknown, params?: Record<string, string>): Promise<T> {
+  let token: string | null = null;
+  try {
+    token = localStorage.getItem('token');
+  } catch {
+    token = null;
+  }
+  const response = await axios.request<T>({
+    method,
+    url: `${launchOfferAdminBase()}${path}`,
+    data,
+    params,
+    timeout: 20000,
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+  });
+  return response.data;
+}
+
+export const launchOfferAdminApi = {
+  summary: (filter: LaunchFilter = 'all') => call<LaunchSummary>('get', '/summary', undefined, { filter }),
+  referrers: () => call<{ referrers: LaunchReferrer[] }>('get', '/referrers'),
+  toReview: () => call<{ items: ReviewItem[] }>('get', '/to-review'),
+  decide: (creditId: string, decision: 'grant' | 'reject') =>
+    call<DecisionResult>('post', `/credits/${encodeURIComponent(creditId)}/decision`, { decision }),
+};

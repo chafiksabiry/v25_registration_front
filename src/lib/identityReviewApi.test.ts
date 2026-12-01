@@ -65,7 +65,7 @@ describe('menu admin', () => {
     const platform = ADMIN_NAV_GROUPS[0].items.map((s) => s.to);
     expect(platform).toContain('/admin/identity');
     expect(platform).toContain('/admin/objectives');
-    expect(ADMIN_NAV_GROUPS[1].items[0].to).toBe('/admin/pricing/minutes');
+    expect(ADMIN_NAV_GROUPS.find((g) => g.label === 'Tarification')?.items[0].to).toBe('/admin/pricing/minutes');
     expect(resolveAdminTabTitle('/admin/identity')).toBe('Identité');
   });
 });
