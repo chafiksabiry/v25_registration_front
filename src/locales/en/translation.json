@@ -786,5 +786,18 @@
     "code": "Code",
     "hello": "Hello, I need help with HARX.",
     "errorCode": "Error code"
+  },
+  "launchOffer": {
+    "inviteLabel": "Invitation code",
+    "inviteOptional": "(optional)",
+    "inviteHelp": "Example: NOMADUS or NOMADSARA",
+    "checking": "Checking the code…",
+    "acceptedChannel": "Code accepted: your first month is free, no card needed.",
+    "acceptedReferral": "{{parrain}}'s code accepted: your first month is free, no card needed.",
+    "errUnknown": "This code doesn't exist. Check the spelling, or continue without a code.",
+    "errFull": "All spots for this code are taken. You can continue without a code.",
+    "errExpired": "This code expired on {{date}}. You can continue without a code.",
+    "continueWithout": "Continue without a code",
+    "pill": "1 month free · no card needed"
   }
 }

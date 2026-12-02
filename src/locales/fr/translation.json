@@ -786,5 +786,18 @@
     "code": "Code",
     "hello": "Bonjour, j’ai besoin d’aide sur HARX.",
     "errorCode": "Code d’erreur"
+  },
+  "launchOffer": {
+    "inviteLabel": "Code d'invitation",
+    "inviteOptional": "(facultatif)",
+    "inviteHelp": "Exemple : NOMADFB ou NOMADSARA",
+    "checking": "Vérification du code…",
+    "acceptedChannel": "Code accepté : votre premier mois est offert, sans carte bancaire.",
+    "acceptedReferral": "Code de {{parrain}} accepté : votre premier mois est offert, sans carte bancaire.",
+    "errUnknown": "Ce code n'existe pas. Vérifiez l'orthographe, ou continuez sans code.",
+    "errFull": "Toutes les places de ce code sont prises. Vous pouvez continuer sans code.",
+    "errExpired": "Ce code a expiré le {{date}}. Vous pouvez continuer sans code.",
+    "continueWithout": "Continuer sans code",
+    "pill": "1 mois offert · sans carte bancaire"
   }
 }
