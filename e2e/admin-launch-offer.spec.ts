@@ -89,8 +89,14 @@ const referrers = () => ({
   })),
 });
 
-async function open(page: Page, width: number, height: number) {
-  const state = { review: true, decisions: [] as Array<{ id: string; body: unknown }> };
+const TEST_REDEMPTIONS = [
+  { id: 'rd1', code: 'NOMADFB', companyId: '665f1c2a9b0e4d0012ab11aa', companyName: 'Studio Martin', firstName: 'Inès', country: 'FR', status: 'trialing', activatedAt: '2026-12-27T09:12:00.000Z' },
+  { id: 'rd2', code: 'NOMADSARA', companyId: '665f1c2a9b0e4d0012ab22bb', companyName: 'Atelier Benali', firstName: 'Karim', country: 'FR', status: 'paid', activatedAt: '2026-12-20T16:40:00.000Z' },
+  { id: 'rd3', code: 'NOMADUS', companyId: '665f1c2a9b0e4d0012ab33cc', companyName: 'Blue Desk LLC', firstName: 'Ann', country: 'US', status: 'stopped', activatedAt: '2026-12-02T14:05:00.000Z' },
+];
+
+async function open(page: Page, width: number, height: number, { testReset = false } = {}) {
+  const state = { review: true, decisions: [] as Array<{ id: string; body: unknown }>, redemptions: [...TEST_REDEMPTIONS], cancels: [] as string[] };
   await page.setViewportSize({ width, height });
   await page.clock.setFixedTime(new Date('2026-12-28T10:00:00.000Z'));
   await page.addInitScript((tok) => localStorage.setItem('token', tok), adminToken());
@@ -116,6 +122,16 @@ async function open(page: Page, width: number, height: number) {
             { kind: 'redemption', id: 'rd7', code: 'NOMADMEHDI', companyId: '665f1c2a9b0e4d0012ab77aa', flags: ['same_ip_as_referrer'], at: '2026-12-18T08:05:00.000Z' },
           ],
         });
+      }
+      // Recette : routes actives seulement avec LAUNCH_OFFER_TEST_RESET=1 côté serveur, sinon 404.
+      if (p === '/api/nomad/launch-offer/admin/redemptions') return testReset ? json({ redemptions: state.redemptions }) : json({ error: 'Not found', code: 'NOT_FOUND' }, 404);
+      const c = p.match(/^\/api\/nomad\/launch-offer\/admin\/redemptions\/([^/]+)\/cancel-test$/);
+      if (c && req.method() === 'POST') {
+        if (!testReset) return json({ error: 'Not found', code: 'NOT_FOUND' }, 404);
+        const id = decodeURIComponent(c[1]);
+        state.cancels.push(id);
+        state.redemptions = state.redemptions.filter((r) => r.id !== id);
+        return json({ cancelled: true, id, code: 'NOMADFB', subscriptionCanceled: true, reservesRemoved: 0 });
       }
       const m = p.match(/^\/api\/nomad\/launch-offer\/admin\/credits\/([^/]+)\/decision$/);
       if (m && req.method() === 'POST') {
@@ -185,6 +201,8 @@ test('1440 : synthèse, parrains, « À vérifier », textes T18 et 14 px minimu
   await expect(page.getByTestId('referrers-table')).toContainText('Plafond atteint');
   await expect(page.getByTestId('review-list')).toContainText('Même carte bancaire');
   await expect(root).not.toContainText(/solo/i);
+  // Serveur sans LAUNCH_OFFER_TEST_RESET=1 (404) : aucune section « Mois offerts (test) ».
+  await expect(page.getByTestId('test-redemptions')).toHaveCount(0);
 
   const m = await measure(page);
   expect(m.small, m.small.join('\n')).toEqual([]);
@@ -219,3 +237,31 @@ test('390 : pas de débordement de page, 14 px minimum', async ({ page }) => {
   expect(m.pageOverflow).toBe(false);
   if (SHOTS) await fullShot(page, 'admin-mois-offert-fr-390.png');
 });
+
+for (const [width, height] of [[1440, 900], [390, 844]] as const) {
+  test(`${width} : « Mois offerts (test) » (recette, LAUNCH_OFFER_TEST_RESET=1) : liste, confirmation puis annulation`, async ({ page }) => {
+    const state = await open(page, width, height, { testReset: true });
+    const section = page.getByTestId('test-redemptions');
+    await expect(section).toBeVisible();
+    await expect(section.getByRole('heading', { name: 'Mois offerts (test)' })).toBeVisible();
+    await expect(page.getByTestId('test-redemption-row')).toHaveCount(3);
+    await expect(section).toContainText('Studio Martin');
+    await expect(section).toContainText('En mois offert');
+    await expect(section).not.toContainText(/solo/i);
+    const m = await measure(page);
+    expect(m.small, m.small.join('\n')).toEqual([]);
+    expect(m.pageOverflow).toBe(false);
+    if (SHOTS) {
+      await section.scrollIntoViewIfNeeded();
+      await section.screenshot({ path: path.join(SHOTS, `admin-mois-offerts-test-fr-${width}.png`) });
+    }
+    const questions: string[] = [];
+    page.on('dialog', (d) => { questions.push(d.message()); void d.accept(); });
+    await page.getByTestId('test-redemption-row').filter({ hasText: 'Studio Martin' }).getByRole('button', { name: 'Annuler (test)' }).click();
+    await expect(section.getByRole('status')).toContainText('Mois offert de test annulé (code NOMADFB)');
+    await expect(page.getByTestId('test-redemption-row')).toHaveCount(2);
+    expect(questions[0]).toContain('Annuler le mois offert de test (code NOMADFB, société Studio Martin) ?');
+    expect(state.cancels).toEqual(['rd1']);
+    if (SHOTS) await section.screenshot({ path: path.join(SHOTS, `admin-mois-offerts-test-annule-fr-${width}.png`) });
+  });
+}

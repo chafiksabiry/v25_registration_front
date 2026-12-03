@@ -8,6 +8,8 @@ import { launchOfferBase } from './launchOffer';
  *  - GET  /api/nomad/launch-offer/admin/referrers
  *  - GET  /api/nomad/launch-offer/admin/to-review
  *  - POST /api/nomad/launch-offer/admin/credits/:id/decision  { decision: 'grant' | 'reject' }
+ *  - recette seulement (serveur avec LAUNCH_OFFER_TEST_RESET=1, sinon 404) : GET /admin/redemptions,
+ *    POST /admin/redemptions/:id/cancel-test (annuler un mois offert de test ; refusé avec une clé Stripe live)
  * Ce fichier ne contient que des fonctions pures (testées) et le client HTTP.
  */
 
@@ -419,6 +421,77 @@ export function adminErrorMessage(e: unknown): string {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------
+// « Mois offerts (test) » : recette seulement. Le serveur n'expose ces routes qu'avec LAUNCH_OFFER_TEST_RESET=1 ; sinon 404 et la
+// section reste masquée.
+
+export type TestRedemption = {
+  id: string;
+  code: string;
+  companyId: string | null;
+  companyName?: string | null;
+  firstName?: string | null;
+  country?: string | null;
+  phoneNumber?: string | null;
+  status: 'trialing' | 'paid' | 'stopped' | string;
+  activatedAt: string | null;
+  trialEndsAt?: string | null;
+  cardAdded?: boolean;
+};
+
+export type CancelTestResult = { cancelled: boolean; id: string; code?: string; subscriptionCanceled?: boolean; reservesRemoved?: number };
+
+export const TEST_SECTION_TITLE = 'Mois offerts (test)';
+export const TEST_SECTION_DESC =
+  'Recette seulement : annuler un mois offert de test libère sa place, permet à la même personne de réactiver, arrête l’abonnement Stripe d’essai et retire la réserve du numéro. Jamais en production.';
+export const TEST_COLUMNS = ['Société', 'Code', 'Pays', 'Activé le', 'Statut'] as const;
+export const CANCEL_TEST_LABEL = 'Annuler (test)';
+
+export function redemptionStatusLabel(status: string | null | undefined): { label: string; tone: 'success' | 'warning' | 'neutral' } {
+  if (status === 'paid') return { label: 'Payant', tone: 'success' };
+  if (status === 'stopped') return { label: 'Arrêté sans carte', tone: 'neutral' };
+  return { label: 'En mois offert', tone: 'warning' };
+}
+
+/** Société affichée : nom, sinon identifiant, sinon « — ». */
+export const companyLabel = (r: Pick<TestRedemption, 'companyName' | 'companyId'>): string =>
+  (r.companyName && r.companyName.trim()) || r.companyId || '—';
+
+/** Activations, les plus récentes d'abord. */
+export function sortTestRedemptions(list: TestRedemption[] | null | undefined): TestRedemption[] {
+  return [...(Array.isArray(list) ? list : [])].sort((a, b) => String(b.activatedAt || '').localeCompare(String(a.activatedAt || '')));
+}
+
+export function cancelTestQuestion(r: Pick<TestRedemption, 'code' | 'companyName' | 'companyId'>): string {
+  return `Annuler le mois offert de test (code ${r.code}, société ${companyLabel(r)}) ? La place est libérée, l’abonnement Stripe d’essai est arrêté et la même personne pourra réactiver un mois offert. Recette seulement.`;
+}
+
+export function cancelTestMessage(r: Pick<TestRedemption, 'code'>, result: CancelTestResult | null | undefined): string {
+  const sub = result?.subscriptionCanceled ? ' Abonnement Stripe d’essai arrêté.' : '';
+  return `Mois offert de test annulé (code ${r.code}) : place libérée, nouvelle activation possible.${sub}`;
+}
+
+export function cancelTestErrorMessage(e: unknown): string {
+  const status = axios.isAxiosError(e) ? e.response?.status : (e as { status?: number } | null)?.status;
+  const code = axios.isAxiosError(e) ? (e.response?.data as { code?: string } | undefined)?.code : undefined;
+  if (code === 'LAUNCH_TEST_RESET_LIVE_REFUSED') return 'Refusé : le serveur utilise une clé Stripe live. L’annulation de test n’est possible qu’en mode test.';
+  if (code === 'LAUNCH_REDEMPTION_NOT_FOUND') return 'Ce mois offert n’existe plus : il a déjà été annulé.';
+  if (code === 'LAUNCH_STRIPE_FAILED') return 'Stripe n’a pas répondu : rien n’a été supprimé. Réessayez dans un instant.';
+  if (status === 404) return 'L’annulation de test n’est pas active sur ce serveur.';
+  return adminErrorMessage(e);
+}
+
+/** Liste des activations de test ; la section n'existe que si la route répond (sinon `available: false`, section masquée). */
+export async function loadTestRedemptions(): Promise<{ available: boolean; rows: TestRedemption[] }> {
+  try {
+    const out = await launchOfferAdminApi.redemptions();
+    if (!out || !Array.isArray(out.redemptions)) return { available: false, rows: [] };
+    return { available: true, rows: sortTestRedemptions(out.redemptions) };
+  } catch {
+    return { available: false, rows: [] };
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------
 // Export CSV (tableau « Par code », colonnes T18), séparateur « ; » pour un tableur français.
 
 const csvCell = (v: unknown): string => {
@@ -475,4 +548,7 @@ export const launchOfferAdminApi = {
   toReview: () => call<{ items: ReviewItem[] }>('get', '/to-review'),
   decide: (creditId: string, decision: 'grant' | 'reject') =>
     call<DecisionResult>('post', `/credits/${encodeURIComponent(creditId)}/decision`, { decision }),
+  /** Recette seulement (LAUNCH_OFFER_TEST_RESET=1 côté serveur, sinon 404). */
+  redemptions: () => call<{ redemptions: TestRedemption[] }>('get', '/redemptions'),
+  cancelTest: (redemptionId: string) => call<CancelTestResult>('post', `/redemptions/${encodeURIComponent(redemptionId)}/cancel-test`),
 };
