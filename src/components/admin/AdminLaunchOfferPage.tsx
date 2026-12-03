@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Gift } from 'lucide-react';
 import { AdminPageHeader } from './adminPageShell';
 import AdminLaunchTestRedemptions from './AdminLaunchTestRedemptions';
+import AdminLaunchPools from './AdminLaunchPools';
 import {
   CODE_COLUMNS,
   FILTER_OPTIONS,
@@ -29,7 +30,6 @@ import {
   plural,
   poolRows,
   referrerPills,
-  remainingLabel,
   reviewMeta,
   reviewTitle,
   sortReferrers,
@@ -398,20 +398,9 @@ export default function AdminLaunchOfferPage() {
               <section className="space-y-3">
                 <SectionHead
                   title="Places restantes"
-                  desc="Réserves prises à l’activation du mois offert. Les codes NOMAD + prénom puisent dans la réserve du pays du numéro (Parrainage FR pour la France)."
+                  desc="Réserves prises à l’activation du mois offert. Les codes NOMAD + prénom puisent dans la réserve du pays du numéro (Parrainage FR pour la France). Plafonds réglables : « Modifier » sur chaque réserve."
                 />
-                <div className="admin-lo-pools" data-testid="pools">
-                  {pools.map((p) => (
-                    <div key={p.key} className="admin-lo-pool">
-                      <p className="admin-lo-strong">{p.label}</p>
-                      <span className="admin-lo-places">
-                        <Bar used={p.used} cap={p.cap} />
-                        <span className="admin-lo-strong">{formatRatio(p.used, p.cap)}</span>
-                      </span>
-                      <Pill label={remainingLabel(p.remaining)} tone={p.remaining == null || p.remaining > 0 ? 'success' : 'warning'} />
-                    </div>
-                  ))}
-                </div>
+                <AdminLaunchPools pools={pools} onChanged={() => loadSummary(filter)} />
               </section>
 
               <section className="space-y-3">

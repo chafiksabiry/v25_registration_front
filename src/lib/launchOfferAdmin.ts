@@ -8,6 +8,8 @@ import { launchOfferBase } from './launchOffer';
  *  - GET  /api/nomad/launch-offer/admin/referrers
  *  - GET  /api/nomad/launch-offer/admin/to-review
  *  - POST /api/nomad/launch-offer/admin/credits/:id/decision  { decision: 'grant' | 'reject' }
+ *  - PUT  /api/nomad/launch-offer/admin/pools/:pool  { cap: entier ≥ places utilisées | null }  (plafond d'une réserve, 03/12/2026 :
+ *    « Réglables dans l'admin » ; 409 POOL_CAP_BELOW_USED si inférieur aux places déjà utilisées)
  *  - recette seulement (serveur avec LAUNCH_OFFER_TEST_RESET=1, sinon 404) : GET /admin/redemptions,
  *    POST /admin/redemptions/:id/cancel-test (annuler un mois offert de test ; refusé avec une clé Stripe live)
  * Ce fichier ne contient que des fonctions pures (testées) et le client HTTP.
@@ -34,8 +36,11 @@ export type LaunchCode = LaunchTally & {
   open: boolean;
 };
 
-/** `cap` null : réserve sans plafond (préparé le 03/12/2026 pour la décision en attente sur les plafonds ; inutilisé aujourd'hui). */
-export type LaunchPool = { pool: string; label?: string; cap: number | null; used: number };
+/**
+ * `cap` : plafond EN VIGUEUR, réglable dans l'admin depuis le 03/12/2026 (null = sans plafond). `defaultCap` : valeur par défaut
+ * de l'opération (FR FB 25, Parrainage FR 35, US 20, UK 15, CA 5).
+ */
+export type LaunchPool = { pool: string; label?: string; cap: number | null; used: number; defaultCap?: number | null; remaining?: number | null };
 
 export type LaunchSummary = {
   offer: { offer?: string; open: boolean; endsAt?: string };
@@ -288,7 +293,62 @@ export function poolRows(pools: LaunchPool[] | null | undefined) {
       used: num(p.used),
       cap: p.cap == null ? null : num(p.cap),
       remaining: p.cap == null ? null : Math.max(0, num(p.cap) - num(p.used)),
+      defaultCap: typeof p.defaultCap === 'number' ? p.defaultCap : null,
     }));
+}
+
+export type PoolRow = ReturnType<typeof poolRows>[number];
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// Plafonds des réserves réglables dans l'admin (décision du fondateur du 03/12/2026).
+
+/** « Plafond : 25 places », « Plafond : 1 place », « Sans plafond ». */
+export function capLabel(cap: number | null): string {
+  if (cap == null) return 'Sans plafond';
+  return `Plafond : ${cap === 1 ? '1 place' : `${formatCount(cap)} places`}`;
+}
+
+/** « par défaut : 25 » quand le plafond en vigueur diffère de la valeur par défaut, sinon chaîne vide. */
+export function defaultCapNote(row: Pick<PoolRow, 'cap' | 'defaultCap'>): string {
+  if (row.defaultCap == null || row.cap === row.defaultCap) return '';
+  return `par défaut : ${formatCount(row.defaultCap)}`;
+}
+
+/** Saisie du formulaire : entier ≥ places utilisées, ou « Sans plafond » (null). Même règle que le serveur. */
+export function parseCapInput(raw: string, unlimited: boolean, used: number): { ok: true; cap: number | null } | { ok: false; error: string } {
+  if (unlimited) return { ok: true, cap: null };
+  const s = String(raw ?? '').trim();
+  if (!/^\d+$/.test(s)) return { ok: false, error: 'Indiquez un nombre entier de places, ou cochez « Sans plafond ».' };
+  const cap = Number(s);
+  if (cap > 100000) return { ok: false, error: 'Plafond trop grand : 100 000 places au maximum.' };
+  if (cap < used) {
+    return { ok: false, error: `Le plafond doit être au moins ${formatCount(used)} : ${used === 1 ? '1 place est déjà utilisée' : `${formatCount(used)} places sont déjà utilisées`}.` };
+  }
+  return { ok: true, cap };
+}
+
+const capWords = (cap: number | null) => (cap == null ? 'sans plafond' : cap === 1 ? '1 place' : `${formatCount(cap)} places`);
+
+export function poolCapQuestion(label: string, from: number | null, to: number | null): string {
+  return `Changer le plafond « ${label} » : ${capWords(from)} → ${capWords(to)} ? Le nouveau plafond s’applique tout de suite aux prochaines activations.`;
+}
+
+export function poolCapSavedMessage(label: string, cap: number | null): string {
+  return cap == null ? `Plafond enregistré : « ${label} » est maintenant sans plafond.` : `Plafond enregistré : « ${label} » limité à ${capWords(cap)}.`;
+}
+
+export function poolCapErrorMessage(e: unknown): string {
+  const status = axios.isAxiosError(e) ? e.response?.status : (e as { status?: number } | null)?.status;
+  const data = (axios.isAxiosError(e) ? e.response?.data : undefined) as { code?: string; message?: string; used?: number } | undefined;
+  if (data?.code === 'POOL_CAP_BELOW_USED') {
+    return typeof data.used === 'number'
+      ? `Plafond refusé : ${data.used === 1 ? '1 place est déjà utilisée' : `${formatCount(data.used)} places sont déjà utilisées`} dans cette réserve. Le plafond doit être au moins ${formatCount(data.used)}.`
+      : 'Plafond refusé : il est inférieur aux places déjà utilisées dans cette réserve.';
+  }
+  if (data?.code === 'INVALID_CAP') return 'Plafond refusé : indiquez un nombre entier de places, ou « Sans plafond ».';
+  if (data?.code === 'POOL_NOT_FOUND') return 'Réserve inconnue du serveur.';
+  if (status === 404) return 'Le serveur ne permet pas encore de modifier les plafonds (mise à jour non déployée).';
+  return adminErrorMessage(e);
 }
 
 /** « 1 place restante », « 12 places restantes », « Plus aucune place » ; réserve sans plafond (null) : « Sans plafond ». */
@@ -529,7 +589,7 @@ export function codesCsv(rows: CodeRow[]): string {
 
 export const launchOfferAdminBase = (base: string = launchOfferBase()): string => `${base.replace(/\/$/, '')}/admin`;
 
-async function call<T>(method: 'get' | 'post', path: string, data?: unknown, params?: Record<string, string>): Promise<T> {
+async function call<T>(method: 'get' | 'post' | 'put', path: string, data?: unknown, params?: Record<string, string>): Promise<T> {
   let token: string | null = null;
   try {
     token = localStorage.getItem('token');
@@ -553,6 +613,8 @@ export const launchOfferAdminApi = {
   toReview: () => call<{ items: ReviewItem[] }>('get', '/to-review'),
   decide: (creditId: string, decision: 'grant' | 'reject') =>
     call<DecisionResult>('post', `/credits/${encodeURIComponent(creditId)}/decision`, { decision }),
+  /** Plafond d'une réserve : entier ≥ places utilisées, ou null = sans plafond. */
+  setPoolCap: (pool: string, cap: number | null) => call<LaunchPool & { previousCap?: number | null }>('put', `/pools/${encodeURIComponent(pool)}`, { cap }),
   /** Recette seulement (LAUNCH_OFFER_TEST_RESET=1 côté serveur, sinon 404). */
   redemptions: () => call<{ redemptions: TestRedemption[] }>('get', '/redemptions'),
   cancelTest: (redemptionId: string) => call<CancelTestResult>('post', `/redemptions/${encodeURIComponent(redemptionId)}/cancel-test`),
