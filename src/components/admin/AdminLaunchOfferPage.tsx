@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Gift } from 'lucide-react';
 import { AdminPageHeader } from './adminPageShell';
+import AdminLaunchTestRedemptions from './AdminLaunchTestRedemptions';
 import {
   CODE_COLUMNS,
   FILTER_OPTIONS,
@@ -505,6 +506,8 @@ export default function AdminLaunchOfferPage() {
               </ul>
             )}
           </section>
+
+          <AdminLaunchTestRedemptions onChanged={() => Promise.all([loadSummary(filter), loadReferrersAndReview()]).then(() => undefined)} />
         </>
       )}
     </div>
