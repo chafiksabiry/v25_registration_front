@@ -34,11 +34,13 @@ export type LaunchCode = LaunchTally & {
   open: boolean;
 };
 
-export type LaunchPool = { pool: string; label?: string; cap: number; used: number };
+/** `cap` null : réserve sans plafond (préparé le 03/12/2026 pour la décision en attente sur les plafonds ; inutilisé aujourd'hui). */
+export type LaunchPool = { pool: string; label?: string; cap: number | null; used: number };
 
 export type LaunchSummary = {
   offer: { offer?: string; open: boolean; endsAt?: string };
-  totals: LaunchTally & { cap: number; used: number };
+  /** `cap` null : au moins une réserve sans plafond. */
+  totals: LaunchTally & { cap: number | null; used: number };
   pools: LaunchPool[];
   codes: LaunchCode[];
   channels: Array<LaunchTally & { channel: string; label?: string }>;
@@ -53,7 +55,8 @@ export type LaunchReferrer = {
   firstName?: string | null;
   code: string;
   referrals: number;
-  maxReferrals: number;
+  /** Toujours null depuis le 03/12/2026 : plus de limite de filleuls par code (la récompense reste plafonnée à `maxMonths`). */
+  maxReferrals?: number | null;
   paying: number;
   monthsEarned: number;
   maxMonths: number;
@@ -283,13 +286,14 @@ export function poolRows(pools: LaunchPool[] | null | undefined) {
       key: p.pool,
       label: (p.label && p.label.trim()) || p.pool,
       used: num(p.used),
-      cap: num(p.cap),
-      remaining: Math.max(0, num(p.cap) - num(p.used)),
+      cap: p.cap == null ? null : num(p.cap),
+      remaining: p.cap == null ? null : Math.max(0, num(p.cap) - num(p.used)),
     }));
 }
 
-/** « 1 place restante », « 12 places restantes », « Plus aucune place ». */
-export function remainingLabel(remaining: number): string {
+/** « 1 place restante », « 12 places restantes », « Plus aucune place » ; réserve sans plafond (null) : « Sans plafond ». */
+export function remainingLabel(remaining: number | null): string {
+  if (remaining == null) return 'Sans plafond';
   if (remaining <= 0) return 'Plus aucune place';
   return remaining === 1 ? '1 place restante' : `${formatCount(remaining)} places restantes`;
 }
@@ -298,7 +302,8 @@ export function remainingLabel(remaining: number): string {
 export function headline(summary: LaunchSummary | null, referrers: LaunchReferrer[] = []) {
   const t = summary?.totals;
   const used = num(t?.used);
-  const cap = num(t?.cap);
+  // Plafond total absent (null) : au moins une réserve sans plafond, aucun « places non prises » calculé.
+  const cap = t && t.cap === null ? null : num(t?.cap);
   const paying = num(t?.paying);
   const stopped = num(t?.stoppedWithoutCard);
   const ended = paying + stopped;
@@ -307,7 +312,7 @@ export function headline(summary: LaunchSummary | null, referrers: LaunchReferre
   return {
     used,
     cap,
-    notTaken: Math.max(0, cap - used),
+    notTaken: cap == null ? null : Math.max(0, cap - used),
     inTrial,
     cardAdded: num(t?.cardAdded),
     paying,

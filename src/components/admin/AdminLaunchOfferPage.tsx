@@ -248,7 +248,7 @@ export default function AdminLaunchOfferPage() {
         icon={Gift}
         badge="Opération de lancement"
         title={LAUNCH_ADMIN_TITLE}
-        subtitle={`HARX Nomad : ${formatCount(h.cap || 100)} places, 1 mois offert sans carte bancaire. Codes ouverts jusqu’au ${formatDateTimeFr(endsAt)} (heure de Paris).`}
+        subtitle={`HARX Nomad : ${h.cap == null ? '' : `${formatCount(h.cap || 100)} places, `}1 mois offert sans carte bancaire. Codes ouverts jusqu’au ${formatDateTimeFr(endsAt)} (heure de Paris).`}
       />
 
       {loading ? (
@@ -262,7 +262,7 @@ export default function AdminLaunchOfferPage() {
               <div className="admin-lo-hero" data-testid="launch-hero">
                 <div className="min-w-0">
                   <p className="admin-lo-hero-title">
-                    {formatCount(h.used)} places utilisées sur {formatCount(h.cap)}
+                    {h.cap == null ? `${formatCount(h.used)} places utilisées` : `${formatCount(h.used)} places utilisées sur ${formatCount(h.cap)}`}
                   </p>
                   <p className="admin-lo-hero-meta">
                     Au {formatDateFr(new Date().toISOString())} ·{' '}
@@ -280,9 +280,9 @@ export default function AdminLaunchOfferPage() {
                 <div className="admin-lo-card">
                   <p className="admin-lo-card-label">Places utilisées</p>
                   <p className="admin-lo-card-value">
-                    {formatCount(h.used)} <span className="admin-lo-card-cap">/ {formatCount(h.cap)}</span>
+                    {formatCount(h.used)} {h.cap == null ? null : <span className="admin-lo-card-cap">/ {formatCount(h.cap)}</span>}
                   </p>
-                  <p className="admin-lo-card-sub">{plural(h.notTaken, 'place non prise', 'places non prises')}</p>
+                  <p className="admin-lo-card-sub">{h.notTaken == null ? 'Sans plafond' : plural(h.notTaken, 'place non prise', 'places non prises')}</p>
                 </div>
                 <div className="admin-lo-card">
                   <p className="admin-lo-card-label">En mois offert</p>
@@ -408,7 +408,7 @@ export default function AdminLaunchOfferPage() {
                         <Bar used={p.used} cap={p.cap} />
                         <span className="admin-lo-strong">{formatRatio(p.used, p.cap)}</span>
                       </span>
-                      <Pill label={remainingLabel(p.remaining)} tone={p.remaining > 0 ? 'success' : 'warning'} />
+                      <Pill label={remainingLabel(p.remaining)} tone={p.remaining == null || p.remaining > 0 ? 'success' : 'warning'} />
                     </div>
                   ))}
                 </div>
@@ -429,7 +429,7 @@ export default function AdminLaunchOfferPage() {
           <section className="space-y-3">
             <SectionHead
               title="Parrains"
-              desc="5 filleuls au maximum par code. Le parrain gagne 1 mois quand son filleul paie son premier mois, 3 mois au maximum."
+              desc="Aucune limite de filleuls par code. Le parrain gagne 1 mois quand son filleul paie son premier mois, 3 mois au maximum."
               aside={
                 referrers.length > 0 ? (
                   <p className="admin-lo-desc">
@@ -462,7 +462,7 @@ export default function AdminLaunchOfferPage() {
                         <tr key={r.code}>
                           <td className="admin-lo-strong">{r.firstName || '—'}</td>
                           <td className="admin-lo-code">{r.code}</td>
-                          <td className="admin-lo-num admin-lo-strong">{formatRatio(r.referrals, r.maxReferrals)}</td>
+                          <td className="admin-lo-num admin-lo-strong">{formatCount(r.referrals)}</td>
                           <td className="admin-lo-num">{formatCount(r.paying)}</td>
                           <td className="admin-lo-num admin-lo-strong">{formatRatio(r.monthsEarned, r.maxMonths)}</td>
                           <td>
