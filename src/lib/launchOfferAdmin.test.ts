@@ -171,6 +171,27 @@ describe('canaux, pays, réserves', () => {
   });
 });
 
+describe('règles du 03/12/2026', () => {
+  it('point 3 préparé : réserve sans plafond (cap null) -> « Sans plafond », aucune place restante calculée', () => {
+    const rows = poolRows([{ pool: 'CA', label: 'Canada', cap: null, used: 9 }, { pool: 'US', label: 'États-Unis', cap: 20, used: 4 }]);
+    expect(rows.find((r) => r.key === 'CA')).toMatchObject({ cap: null, remaining: null, used: 9 });
+    expect(rows.find((r) => r.key === 'US')).toMatchObject({ cap: 20, remaining: 16 });
+    expect(remainingLabel(null)).toBe('Sans plafond');
+    const h = headline({ offer: { open: true }, totals: { cap: null, used: 12, ...tally(12) }, pools: [], codes: [], channels: [], countries: [] } as LaunchSummary);
+    expect(h.cap).toBeNull();
+    expect(h.notTaken).toBeNull();
+  });
+
+  it('point 2 : plus de « x / 5 » filleuls dans l’admin, texte des parrains sans limite', async () => {
+    const { readFileSync } = await import('node:fs');
+    const page = readFileSync(new URL('../components/admin/AdminLaunchOfferPage.tsx', import.meta.url), 'utf8');
+    expect(page).not.toContain('5 filleuls au maximum');
+    expect(page).not.toContain('r.maxReferrals');
+    expect(page).toContain('Aucune limite de filleuls par code. Le parrain gagne 1 mois quand son filleul paie son premier mois, 3 mois au maximum.');
+    expect(formatRatio(7, null)).toBe('7');
+  });
+});
+
 describe('bannière et cartes', () => {
   const summary = {
     offer: { open: false, endsAt: '2026-12-31T22:59:00.000Z' },
@@ -178,9 +199,9 @@ describe('bannière et cartes', () => {
     pools: [], codes: [], channels: [], countries: [],
   } as LaunchSummary;
   const refs: LaunchReferrer[] = [
-    { code: 'NOMADTHOMAS', firstName: 'Thomas', referrals: 5, maxReferrals: 5, paying: 4, monthsEarned: 3, maxMonths: 3, credits: [{ status: 'suspended' }] },
-    { code: 'NOMADSARA', firstName: 'Sara', referrals: 4, maxReferrals: 5, paying: 1, monthsEarned: 1, maxMonths: 3, credits: [] },
-    { code: 'NOMADJULIE', firstName: 'Julie', referrals: 0, maxReferrals: 5, paying: 0, monthsEarned: 0, maxMonths: 3, credits: [] },
+    { code: 'NOMADTHOMAS', firstName: 'Thomas', referrals: 5, maxReferrals: null, paying: 4, monthsEarned: 3, maxMonths: 3, credits: [{ status: 'suspended' }] },
+    { code: 'NOMADSARA', firstName: 'Sara', referrals: 4, maxReferrals: null, paying: 1, monthsEarned: 1, maxMonths: 3, credits: [] },
+    { code: 'NOMADJULIE', firstName: 'Julie', referrals: 0, maxReferrals: null, paying: 0, monthsEarned: 0, maxMonths: 3, credits: [] },
   ];
 
   it('chiffres', () => {
@@ -208,7 +229,7 @@ describe('parrains', () => {
 
   it('pastilles et mois appliqués', () => {
     const r: LaunchReferrer = {
-      code: 'NOMADTHOMAS', referrals: 5, maxReferrals: 5, paying: 4, monthsEarned: 3, maxMonths: 3,
+      code: 'NOMADTHOMAS', referrals: 5, maxReferrals: null, paying: 4, monthsEarned: 3, maxMonths: 3,
       credits: [
         { status: 'granted', amount: 1999, currency: 'EUR', at: '2027-02-07T10:00:00.000Z' },
         { status: 'suspended' },

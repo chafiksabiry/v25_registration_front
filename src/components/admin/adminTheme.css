@@ -1529,6 +1529,98 @@
   font-size: 0.9375rem;
 }
 
+/* Plafond d'une réserve réglable dans l'admin (décision du 03/12/2026). Textes ≥ 14 px. */
+.admin-lo-cap-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  padding-top: 0.5rem;
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.admin-lo-cap {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #334155;
+}
+
+.admin-lo-cap-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+  padding-top: 0.5rem;
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.admin-lo-cap-label {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #334155;
+}
+
+.admin-lo-cap-input {
+  width: 100%;
+  min-height: 2.5rem;
+  border-radius: 0.75rem;
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  padding: 0.4rem 0.75rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.admin-lo-cap-input:focus {
+  outline: 2px solid #6366f1;
+  outline-offset: 1px;
+}
+
+.admin-lo-cap-input:disabled {
+  background: #f1f5f9;
+  color: #94a3b8;
+}
+
+.admin-lo-cap-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #334155;
+  min-height: 2rem;
+}
+
+.admin-lo-cap-check input {
+  width: 1.125rem;
+  height: 1.125rem;
+  accent-color: #4f46e5;
+}
+
+.admin-lo-cap-help {
+  font-size: 0.875rem;
+  color: #64748b;
+}
+
+.admin-lo-cap-question {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #0f172a;
+  line-height: 1.45;
+}
+
+.admin-lo-cap-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.admin-lo-btn.admin-lo-btn--ghost { background: #fff; color: #4338ca; border: 1px solid rgba(99, 102, 241, 0.55); }
+.admin-lo-btn.admin-lo-btn--ghost:hover:not(:disabled) { background: #eef2ff; }
+
 .admin-lo-review {
   border-radius: 1.25rem;
   border: 1px solid rgba(255, 255, 255, 0.9);
