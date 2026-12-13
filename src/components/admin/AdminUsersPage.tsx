@@ -329,6 +329,8 @@ export default function AdminUsersPage() {
                           <span className="admin-badge admin-badge--danger">Désactivé</span>
                           {user.disabledAt ? <p className="text-[11px] text-slate-400 mt-1">le {formatDay(user.disabledAt)}</p> : null}
                         </>
+                      ) : user.signupJourney?.status === 'in_progress' ? (
+                        <span className="admin-badge admin-badge--warning whitespace-nowrap">Inscription à finir</span>
                       ) : (
                         <span className="admin-badge admin-badge--success">Actif</span>
                       )}
