@@ -40,8 +40,8 @@ function CopyId({ value }: { value: string }) {
 }
 
 const COST_REASON: Record<string, string> = {
-  pending: 'En attente Twilio',
-  provider_not_supported: 'Non lu (Telnyx)',
+  pending: 'En attente opérateur',
+  provider_not_supported: 'Non lu',
   no_credentials: 'Non lu',
   not_found: 'Introuvable',
 };
