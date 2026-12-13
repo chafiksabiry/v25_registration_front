@@ -40,6 +40,7 @@ import AdminPricingPhonePage from './components/admin/AdminPricingPhonePage';
 import AdminCompanyPlansPage from './components/admin/AdminCompanyPlansPage';
 import AdminRepPlansPage from './components/admin/AdminRepPlansPage';
 import AdminObjectivesPage from './components/admin/AdminObjectivesPage';
+import AdminCallLogPage from './components/admin/AdminCallLogPage';
 import AdminInboxPage from './components/admin/AdminInboxPage';
 import AdminIdentityPage from './components/admin/AdminIdentityPage';
 import AdminSatisfactionPage from './components/admin/AdminSatisfactionPage';
@@ -189,6 +190,7 @@ const routes: RouteObject[] = [
             { path: 'wallet', element: <AdminWalletPage /> },
             { path: 'ai-tokens', element: <AdminAiTokensPage /> },
             { path: 'objectives', element: <AdminObjectivesPage /> },
+            { path: 'calls', element: <AdminCallLogPage /> },
             { path: 'inbox', element: <AdminInboxPage /> },
             { path: 'identity', element: <AdminIdentityPage /> },
             { path: 'pricing/minutes', element: <AdminPricingMinutesPage /> },
