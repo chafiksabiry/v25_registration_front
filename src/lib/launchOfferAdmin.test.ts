@@ -68,11 +68,12 @@ describe('textes T18 (français, mot pour mot)', () => {
 describe('menu admin', () => {
   it('groupe « Opérations » avec « Mois offert » et « Journal des appels », entre Plateforme et Tarification', () => {
     expect(ADMIN_NAV_GROUPS.map((g) => g.label)).toEqual(['Plateforme', 'Opérations', 'Tarification']);
-    expect(ADMIN_NAV_GROUPS[1].items.map((s) => s.to)).toEqual(['/admin/launch-offer', '/admin/calls']);
+    expect(ADMIN_NAV_GROUPS[1].items.map((s) => s.to)).toEqual(['/admin/launch-offer', '/admin/relances', '/admin/calls']);
     expect(ADMIN_NAV_GROUPS[0].items.map((s) => s.to)).not.toContain('/admin/launch-offer');
     expect(ADMIN_NAV_GROUPS[2].items.map((s) => s.to)).not.toContain('/admin/launch-offer');
     expect(resolveAdminTabTitle('/admin/launch-offer')).toBe('Mois offert');
     expect(resolveAdminTabTitle('/admin/calls')).toBe('Journal des appels');
+    expect(resolveAdminTabTitle('/admin/relances')).toBe('Inscriptions à finir');
   });
 
   it('adresse des routes admin sur l’orchestrateur', () => {
