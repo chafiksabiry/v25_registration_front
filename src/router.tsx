@@ -42,6 +42,7 @@ import AdminRepPlansPage from './components/admin/AdminRepPlansPage';
 import AdminObjectivesPage from './components/admin/AdminObjectivesPage';
 import AdminLaunchOfferPage from './components/admin/AdminLaunchOfferPage';
 import AdminCallLogPage from './components/admin/AdminCallLogPage';
+import AdminSignupFollowupPage from './components/admin/AdminSignupFollowupPage';
 import AdminInboxPage from './components/admin/AdminInboxPage';
 import AdminIdentityPage from './components/admin/AdminIdentityPage';
 import AdminSatisfactionPage from './components/admin/AdminSatisfactionPage';
@@ -191,6 +192,7 @@ const routes: RouteObject[] = [
             { path: 'objectives', element: <AdminObjectivesPage /> },
             { path: 'launch-offer', element: <AdminLaunchOfferPage /> },
             { path: 'calls', element: <AdminCallLogPage /> },
+            { path: 'relances', element: <AdminSignupFollowupPage /> },
             { path: 'inbox', element: <AdminInboxPage /> },
             { path: 'identity', element: <AdminIdentityPage /> },
             { path: 'pricing/minutes', element: <AdminPricingMinutesPage /> },
