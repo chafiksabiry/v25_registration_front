@@ -13,6 +13,7 @@ import AccountOfferBadge from './AccountOfferBadge';
 import { isTravelerAccount, isTravelerPassEnded, legacyTypeDetail, showsAccountOffer, type AccountOffer } from './accountOfferUtils';
 import NomadProfileCard, { type NomadProfile } from './NomadProfileCard';
 import SignupJourneyCard from './SignupJourneyCard';
+import AdminClientSheet, { type ClientSheet } from './AdminClientSheet';
 import type { SignupJourneySummary } from './signupJourneyUtils';
 
 type UserDetail = {
@@ -49,6 +50,8 @@ type UserDetail = {
   nomadProfile?: NomadProfile | null;
   /** Parcours d'inscription (offre d'entrée, étapes datées) ; `recorded: false` pour un compte antérieur au suivi. */
   signupJourney?: SignupJourneySummary | null;
+  /** Fiche client : coordonnées, adresse, numéros, facturation et soldes. */
+  clientSheet?: ClientSheet | null;
 };
 
 export default function AdminUserDetailPage() {
@@ -215,6 +218,8 @@ export default function AdminUserDetailPage() {
           </SectionCard>
         </>
       )}
+
+      {detail.user.typeUser !== 'admin' && detail.clientSheet ? <AdminClientSheet sheet={detail.clientSheet} /> : null}
 
       {detail.user.typeUser !== 'admin' && <SignupJourneyCard journey={detail.signupJourney} />}
 
