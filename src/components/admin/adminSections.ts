@@ -1,4 +1,4 @@
-import { Building2, Clock, Gift, Inbox, LayoutDashboard, Phone, ShieldCheck, Sparkles, Star, Target, Users, Wallet, type LucideIcon } from 'lucide-react';
+import { Building2, Clock, Gift, Inbox, LayoutDashboard, Phone, PhoneCall, ShieldCheck, Sparkles, Star, Target, Users, Wallet, type LucideIcon } from 'lucide-react';
 
 export type AdminSection = {
   to: string;
@@ -70,6 +70,12 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     icon: Gift,
   },
   {
+    to: '/admin/calls',
+    label: 'Journal des appels',
+    shortLabel: 'Appels',
+    icon: PhoneCall,
+  },
+  {
     to: '/admin/pricing/minutes',
     label: 'Offres minutes',
     shortLabel: 'Minutes',
@@ -102,11 +108,11 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
   },
   {
     label: 'Opérations',
-    items: ADMIN_SECTIONS.filter((s) => s.to === '/admin/launch-offer'),
+    items: ADMIN_SECTIONS.filter((s) => s.to === '/admin/launch-offer' || s.to === '/admin/calls'),
   },
   {
     label: 'Tarification',
-    items: ADMIN_SECTIONS.slice(9),
+    items: ADMIN_SECTIONS.slice(10),
   },
 ];
 

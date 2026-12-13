@@ -1,6 +1,8 @@
 import React from 'react';
 import { ExternalLink } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { OfferWordmark } from '../Hub/OfferWordmark';
+import AdminCallsTable, { type AdminCallRow } from './AdminCallsTable';
 import { DataTable, InfoCard, SectionCard, StatusBadge, formatDate } from './adminUiUtils';
 
 /** Fiche client renvoyée par GET /admin/users/:id (`clientSheet`) : tout ce qu'il faut pour administrer le client. */
@@ -43,6 +45,10 @@ export type ClientSheet = {
     billingName?: string | null;
     invoices?: Array<{ date: string; amountLabel: string; status: string; url?: string | null }> | null;
   } | null;
+  /** Identifiants du client (utilisateur et société), affichés pour le support. */
+  ids?: { userId?: string | null; companyId?: string | null } | null;
+  /** 20 derniers appels du client. */
+  calls?: AdminCallRow[] | null;
   balances?: {
     callCredit?: string | null;
     includedInbound?: string | null;
@@ -182,6 +188,18 @@ export default function AdminClientSheet({ sheet }: { sheet: ClientSheet }) {
             ])}
           />
         </div>
+      </SectionCard>
+
+      <SectionCard
+        title="Journal des appels"
+        description={`20 derniers appels · ID client ${sheet.ids?.companyId || sheet.ids?.userId || '—'}`}
+      >
+        <AdminCallsTable calls={sheet.calls || []} showClient={false} />
+        {sheet.ids?.companyId ? (
+          <Link to={`/admin/calls?q=${sheet.ids.companyId}`} className="admin-link mt-3 inline-flex text-sm font-semibold">
+            Voir tous les appels de ce client
+          </Link>
+        ) : null}
       </SectionCard>
 
       <SectionCard title="Soldes">
