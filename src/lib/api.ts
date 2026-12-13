@@ -172,6 +172,7 @@ export const adminApi = {
     const response = await api.get('/admin/users', { params });
     return response.data;
   },
+  signupFollowup: async (params?: { offer?: string }) => (await api.get('/admin/signup-followup', { params })).data,
   callLog: async (params?: { q?: string; direction?: 'inbound' | 'outbound'; companyId?: string; limit?: number }) => {
     const response = await api.get('/admin/calls', { params });
     return response.data;
