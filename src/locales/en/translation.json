@@ -369,7 +369,7 @@
     "descVerificationEmail": "Check your email for the verification code.",
     "descSuccess": "Account created successfully!",
     "placeholderName": "Full Name",
-    "placeholderEmail": "Work Email",
+    "placeholderEmail": "Email",
     "placeholderPassword": "Choose a strong password",
     "passwordHint": "Must be at least 8 characters with letters and numbers.",
     "placeholderConfirmPassword": "Confirm your password",
@@ -387,6 +387,7 @@
     "legalRequiredText": "To create your account, open both documents below and scroll each one to the bottom. You can then accept and continue.",
     "legalToRead": "To read",
     "legalCheckboxLocked": "Available once both documents have been read.",
+    "termsByClick": "By creating your account, you accept the <terms>Terms of Use</terms> and the <privacy>Privacy Policy</privacy>.",
     "termsAccept": "I have read and accept the <terms>Terms of Use</terms> and the <privacy>Privacy Policy</privacy>.",
     "termsIncludes": {
       "rep": "The Terms of Use include the terms specific to REPs: carrying out missions, pay, regulatory obligations.",

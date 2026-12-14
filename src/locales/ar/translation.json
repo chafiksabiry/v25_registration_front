@@ -369,7 +369,7 @@
     "descVerificationEmail": "تحقق من بريدك الإلكتروني للحصول على رمز التحقق.",
     "descSuccess": "تم إنشاء الحساب بنجاح!",
     "placeholderName": "الاسم الكامل",
-    "placeholderEmail": "البريد الإلكتروني للعمل",
+    "placeholderEmail": "البريد الإلكتروني",
     "placeholderPassword": "اختر كلمة مرور قوية",
     "passwordHint": "يجب أن تتكون من 8 أحرف على الأقل وتتضمن حروفًا وأرقامًا.",
     "placeholderConfirmPassword": "أكّد كلمة المرور",
@@ -387,6 +387,7 @@
     "legalRequiredText": "لإنشاء حسابك، افتح الوثيقتين أدناه ومرّر كلًا منهما إلى النهاية. بعد ذلك يمكنك القبول والمتابعة.",
     "legalToRead": "للقراءة",
     "legalCheckboxLocked": "يتاح بعد قراءة الوثيقتين.",
+    "termsByClick": "بإنشاء حسابك، فإنك توافق على <terms>شروط الاستخدام</terms> و<privacy>سياسة الخصوصية</privacy>.",
     "termsAccept": "لقد قرأت <terms>شروط الاستخدام</terms> و<privacy>سياسة الخصوصية</privacy> وأوافق عليهما.",
     "termsIncludes": {
       "rep": "تتضمن شروط الاستخدام الشروط الخاصة بـ REPs: تنفيذ المهام، والأجر، والالتزامات التنظيمية.",
