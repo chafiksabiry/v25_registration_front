@@ -369,7 +369,7 @@
     "descVerificationEmail": "Revise su correo electrónico para ver el código de verificación.",
     "descSuccess": "¡Cuenta creada correctamente!",
     "placeholderName": "Nombre completo",
-    "placeholderEmail": "Correo electrónico profesional",
+    "placeholderEmail": "Correo electrónico",
     "placeholderPassword": "Elija una contraseña segura",
     "passwordHint": "Debe tener al menos 8 caracteres, con letras y números.",
     "placeholderConfirmPassword": "Confirme su contraseña",
@@ -387,6 +387,7 @@
     "legalRequiredText": "Para crear su cuenta, abra los dos documentos siguientes y desplácese por cada uno hasta el final. Después podrá aceptar y continuar.",
     "legalToRead": "Por leer",
     "legalCheckboxLocked": "Disponible una vez leídos ambos documentos.",
+    "termsByClick": "Al crear tu cuenta, aceptas las <terms>Condiciones de uso</terms> y la <privacy>Política de privacidad</privacy>.",
     "termsAccept": "He leído y acepto los <terms>Términos de uso</terms> y la <privacy>Política de privacidad</privacy>.",
     "termsIncludes": {
       "rep": "Los Términos de uso incluyen las condiciones específicas para los REPs: realización de misiones, remuneración, obligaciones regulatorias.",

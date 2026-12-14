@@ -79,8 +79,6 @@ export default function RegistrationDialog({
   const [isResendingEmail, setIsResendingEmail] = useState(false);
   const [registeredUserId, setRegisteredUserId] = useState<string | null>(null);
   const [legalPart, setLegalPart] = useState<number | null>(null);
-  // Read-gating (production fix): the legal documents must be scrolled to the end before they can be accepted.
-  const [legalDocsRead, setLegalDocsRead] = useState(false);
   const { t, i18n } = useTranslation();
   // Exemple de numéro selon le pays du visiteur (plus de numéro américain pour tous).
   const phoneExample = useMemo(
@@ -98,11 +96,6 @@ export default function RegistrationDialog({
   const syncedBrowserStep = useRef(false);
   // Origine de la visite (utm_ du lien de campagne) : lue une fois à l'ouverture, jointe à l'inscription avec le consentement.
   const capturedOrigin = useRef<Record<string, string>>(utmFromSearch(window.location.search));
-
-  useEffect(() => {
-    if (legalDocsRead || !formData.termsAccepted) return;
-    setFormData((current) => ({ ...current, termsAccepted: false }));
-  }, [legalDocsRead, formData.termsAccepted]);
 
   useEffect(() => {
     if (defaultUserType) {
@@ -329,19 +322,7 @@ export default function RegistrationDialog({
           break;
 
         case 'terms':
-          if (!legalDocsRead) {
-            newErrors.terms = t(
-              'register.errLegalScroll',
-              'You must read the Terms of Service and the Privacy Policy.'
-            );
-          }
-          if (!formData.termsAccepted) {
-            newErrors.terms = newErrors.terms || t('register.errTerms', 'Please accept the terms and conditions');
-          }
-          if (newErrors.terms) {
-            break;
-          }
-
+          // Acceptation par le clic sur « Créer un compte » (phrase juste au-dessus du bouton) : plus de case à cocher bloquante.
           {
             const incompleteStep = getFirstIncompleteStep();
             if (incompleteStep) {
@@ -628,7 +609,7 @@ export default function RegistrationDialog({
                         value={formData.email}
                         onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                         className="input-premium-glow"
-                        placeholder={t('register.placeholderEmail', 'Work Email')}
+                        placeholder={t('register.placeholderEmail', 'Email')}
                         autoFocus
                       />
                     </div>
@@ -718,80 +699,33 @@ export default function RegistrationDialog({
                       </div>
                     </div>
 
-                    <label
-                      className={`flex items-start space-x-3 p-4 rounded-xl border transition-colors ${
-                        errors.terms
-                          ? 'border-red-500 bg-red-950/30 ring-1 ring-red-500/40'
-                          : 'border-white/[0.08]'
-                      } ${!legalDocsRead ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:bg-slate-800/40'}`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={formData.termsAccepted}
-                        disabled={!legalDocsRead}
-                        onChange={(e) => {
-                          const checked = e.target.checked;
-                          setFormData({ ...formData, termsAccepted: checked });
-                          if (checked) {
-                            setErrors((current) => {
-                              if (!current.terms) return current;
-                              const next = { ...current };
-                              delete next.terms;
-                              return next;
-                            });
-                          }
+                    <p className="text-sm text-slate-300 leading-relaxed pl-1">
+                      <Trans
+                        i18nKey="register.termsByClick"
+                        defaults="By creating your account, you accept the <terms>Terms of Use</terms> and the <privacy>Privacy Policy</privacy>."
+                        components={{
+                          terms: (
+                            <button
+                              type="button"
+                              onClick={() => setLegalPart(0)}
+                              className="text-harx-400 underline underline-offset-2 hover:text-harx-300"
+                            />
+                          ),
+                          privacy: (
+                            <button
+                              type="button"
+                              onClick={() => setLegalPart(2)}
+                              className="text-harx-400 underline underline-offset-2 hover:text-harx-300"
+                            />
+                          ),
                         }}
-                        className={`mt-0.5 rounded bg-slate-800 text-harx-500 focus:ring-harx-500 w-5 h-5 shrink-0 transition-all ${
-                          errors.terms ? 'border-red-500' : 'border-slate-700'
-                        }`}
                       />
-                      <span className={`font-medium leading-snug ${errors.terms ? 'text-red-300' : 'text-slate-200'}`}>
-                        <Trans
-                          i18nKey="register.termsAccept"
-                          defaults="I have read and accept the <terms>Terms of Use</terms> and the <privacy>Privacy Policy</privacy>."
-                          components={{
-                            terms: (
-                              <button
-                                type="button"
-                                onClick={(e) => { e.preventDefault(); setLegalPart(0); }}
-                                className="text-harx-400 underline underline-offset-2 hover:text-harx-300"
-                              />
-                            ),
-                            privacy: (
-                              <button
-                                type="button"
-                                onClick={(e) => { e.preventDefault(); setLegalPart(2); }}
-                                className="text-harx-400 underline underline-offset-2 hover:text-harx-300"
-                              />
-                            ),
-                          }}
-                        />
-                      </span>
-                    </label>
-                    {errors.terms && <p className="text-red-400 text-sm pl-2 font-medium">{errors.terms}</p>}
-                    <p className="text-xs text-slate-400 pl-2">
-                      {t('register.termsOpenHint', 'The documents open in a window, in French or English.')}{' '}
-                      {t('register.legalIntro', 'You must read the Terms of Service and the Privacy Policy before you accept.')}
                     </p>
-                    {legalDocsRead ? (
-                      <p className="text-xs font-medium text-emerald-300 pl-2">
-                        {t('register.legalBothReached', 'Both documents have been read. You can accept the terms.')}
-                      </p>
-                    ) : null}
                     <LegalViewerModal
                       open={legalPart !== null}
                       audience={legalAudience}
                       initialPart={legalPart ?? 0}
                       onClose={() => setLegalPart(null)}
-                      onReachedEnd={() => {
-                        setLegalDocsRead(true);
-                        setErrors((current) => {
-                          if (!current.terms) return current;
-                          const next = { ...current };
-                          delete next.terms;
-                          return next;
-                        });
-                      }}
                     />
                   </div>
                 )}
