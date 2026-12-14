@@ -945,6 +945,7 @@ export function ProfileHero({
   photoUrl,
   accountDisabled,
   offerBadge,
+  journeyTag,
 }: {
   fullName: string;
   email: string;
@@ -956,6 +957,8 @@ export function ProfileHero({
   accountDisabled?: boolean;
   /** Offre réelle du compte (logo NOMAD / CLOUD + produit) : remplace la pastille du type historique quand elle est fournie. */
   offerBadge?: React.ReactNode;
+  /** Parcours non terminé : pastille orange (ex. « Inscription à finir ») à la place des pastilles d'onboarding et « Actif ». */
+  journeyTag?: string;
 }) {
   const Icon = typeUser === 'company' ? Building2 : typeUser === 'rep' ? User : Globe;
 
@@ -990,17 +993,20 @@ export function ProfileHero({
                 {typeUser || 'compte'}
               </span>
             )}
-            {onboardingDisplay && (
+            {journeyTag ? (
+              <span className="admin-tag !bg-amber-500/80 !border-amber-200" data-testid="hero-journey-tag">{journeyTag}</span>
+            ) : null}
+            {!journeyTag && onboardingDisplay && (
               <span className="admin-tag">
                 {onboardingDisplay}
               </span>
             )}
-            {onboardingStatus && (
+            {!journeyTag && onboardingStatus && (
               <span className="admin-tag bg-black/20">
                 {onboardingStatus}
               </span>
             )}
-            {accountDisabled === undefined ? null : accountDisabled ? (
+            {accountDisabled === undefined || (journeyTag && !accountDisabled) ? null : accountDisabled ? (
               <span className="admin-tag !bg-red-600/80 !border-red-300">Désactivé</span>
             ) : (
               <span className="admin-tag !bg-emerald-500/40">Actif</span>
