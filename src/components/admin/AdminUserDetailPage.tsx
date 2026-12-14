@@ -13,6 +13,8 @@ import AccountOfferBadge from './AccountOfferBadge';
 import { isTravelerAccount, isTravelerPassEnded, legacyTypeDetail, showsAccountOffer, type AccountOffer } from './accountOfferUtils';
 import NomadProfileCard, { type NomadProfile } from './NomadProfileCard';
 import SignupJourneyCard from './SignupJourneyCard';
+import RepJourneyCard from './RepJourneyCard';
+import { buildRepJourney } from './repJourneyUtils';
 import AdminClientSheet, { type ClientSheet } from './AdminClientSheet';
 import type { SignupJourneySummary } from './signupJourneyUtils';
 
@@ -113,6 +115,16 @@ export default function AdminUserDetailPage() {
   const company = isCompany ? (profile?.company as Record<string, any> | undefined) : undefined;
   const repAgent = isRep ? (profile?.agent as Record<string, any> | undefined) : undefined;
   const companyContact = company?.contact || {};
+  const repJourney =
+    detail.user.typeUser === 'rep'
+      ? buildRepJourney({
+          createdAt: detail.user.createdAt,
+          isVerified: detail.user.isVerified,
+          phone: detail.user.phone,
+          journey: detail.signupJourney,
+          progress: (repAgent?.onboardingProgress ?? null) as Parameters<typeof buildRepJourney>[0]['progress'],
+        })
+      : null;
   const photoUrl = isCompany
     ? (company?.logo as string | undefined)
     : repAgent?.personalInfo?.photo?.url || repAgent?.photo?.url || undefined;
@@ -170,6 +182,7 @@ export default function AdminUserDetailPage() {
         photoUrl={photoUrl}
         accountDisabled={isAccountDisabled(detail.user)}
         offerBadge={!showOffer ? undefined : <AccountOfferBadge value={detail.accountOffer} size="md" />}
+        journeyTag={repJourney && !repJourney.finished ? 'Inscription à finir' : undefined}
       />
 
       {isCompany && company ? (
@@ -200,6 +213,8 @@ export default function AdminUserDetailPage() {
             <InfoCard label="Créé le" value={formatDate(detail.user.createdAt)} />
             <InfoCard label="ID utilisateur" value={detail.user._id} />
           </div>
+
+          {repJourney ? <RepJourneyCard {...repJourney} agent={repAgent ?? null} /> : null}
 
           <SectionCard title="Compte plateforme">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -236,7 +251,9 @@ export default function AdminUserDetailPage() {
       )}
 
       {isRep && profile?.agent && (
-        <RepProfileView agent={profile.agent as Record<string, any>} />
+        <div id="profil-rep" className="scroll-mt-24">
+          <RepProfileView agent={profile.agent as Record<string, any>} />
+        </div>
       )}
 
       {isCompany && profile?.company && (
