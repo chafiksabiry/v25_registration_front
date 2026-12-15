@@ -131,3 +131,20 @@ describe('adresses NOMAD (24/11/2026) : arrivée après connexion et inscription
     expect(await login()).toBe('/telephony');
   });
 });
+
+describe('compte NOMAD connecté par la page de connexion générale (15/12/2026)', () => {
+  it('offre NOMAD lue par le serveur, sans porte NOMAD ni produit : poste NOMAD, jamais l’espace entreprise', async () => {
+    checkUserType.mockResolvedValue({ userType: 'call-center', offer: 'nomad' });
+    expect(await login()).toBe('/nomad/poste');
+  });
+
+  it('offre NOMAD avec produit « callcentre » : poste NOMAD', async () => {
+    checkUserType.mockResolvedValue({ userType: 'call-center', product: 'callcentre', offer: 'nomad' });
+    expect(await login()).toBe('/nomad/poste');
+  });
+
+  it('offre CLOUD inchangée : /telephony', async () => {
+    checkUserType.mockResolvedValue({ userType: 'call-center', product: 'callcentre', offer: 'cloud' });
+    expect(await login()).toBe('/telephony');
+  });
+});
