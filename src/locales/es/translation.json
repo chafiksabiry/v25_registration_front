@@ -393,6 +393,7 @@
     "termsIncludes": {
       "rep": "Los Términos de uso incluyen las condiciones específicas para los REPs: realización de misiones, remuneración, obligaciones regulatorias.",
       "company": "Los Términos de uso incluyen las condiciones específicas para las Empresas: publicación de misiones, trabajo con REPs, acuerdo de tratamiento de datos.",
+      "nomad": "Las Condiciones de uso incluyen las condiciones propias de NOMAD: suscripción, número, crédito de llamadas, buzón de voz e IA, protección de tus datos.",
       "callcenter": "Los Términos de uso incluyen las condiciones específicas para los centros de contacto: planes y suscripción, oferta de lanzamiento y período de prueba, números, minutos prepagados, integraciones, portal de clientes, cumplimiento de las llamadas, acuerdo de tratamiento de datos."
     },
     "termsOpenHint": "Los documentos se abren en una ventana, en francés o en inglés.",
@@ -723,7 +724,7 @@
     "typeAll": "Todos",
     "typeRep": "REPs",
     "typeCompany": "Empresas",
-    "typeCallCenter": "Centros de llamadas",
+    "typeCallCenter": "Telefonía (NOMAD y CLOUD)",
     "verifiedAll": "Todos los estados",
     "verifiedYes": "Verificado",
     "verifiedNo": "No verificado",

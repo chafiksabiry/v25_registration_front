@@ -131,7 +131,8 @@ export default function AdminUserDetailPage() {
 
   const showOffer = showsAccountOffer(detail.user.typeUser, detail.accountOffer);
   const isNomad = detail.accountOffer?.offer === 'nomad';
-  const technicalDetail = legacyTypeDetail(detail.user.typeUser, detail.user.product);
+  // NOMAD (particulier) : jamais présenté comme un centre d'appels, même en détail technique.
+  const technicalDetail = isNomad ? null : legacyTypeDetail(detail.user.typeUser, detail.user.product);
 
   const heroEmail = isCompany
     ? String(companyContact.email || company?.displayEmail || detail.user.email)
