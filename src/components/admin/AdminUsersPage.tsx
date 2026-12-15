@@ -13,8 +13,7 @@ import { formatDay, isAccountDisabled, type AccountStatusFilter } from './accoun
 import AccountOfferBadge from './AccountOfferBadge';
 import { showsAccountOffer, type AccountOffer, type OfferFilter } from './accountOfferUtils';
 import { journeyRowLabel, type JourneyFilter, type SignupJourneyRow } from './signupJourneyUtils';
-import { BulkDeleteDialog, BulkDeleteResults, BulkForceDialogView, BulkSelectionBar } from './AdminBulkDelete';
-import { createPortal } from 'react-dom';
+import { BulkDeleteDialog, BulkDeleteResults, BulkForceDialog, BulkSelectionBar } from './AdminBulkDelete';
 import type { BulkResult } from './bulkDeleteUtils';
 import {
   bulkLockReason,
@@ -109,9 +108,8 @@ export default function AdminUsersPage() {
   const [selection, setSelection] = useState<Selection>(() => new Map());
   const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkResult, setBulkResult] = useState<{ response: BulkResponse; names: Record<string, string> } | null>(null);
-  // Suppression forcée (maquette) : comptes refusés pour cause d'équipe.
+  // Suppression forcée (validée le 15/12/2026) : comptes refusés pour cause d'équipe.
   const [forceItems, setForceItems] = useState<BulkResult[] | null>(null);
-  const [forceTyped, setForceTyped] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
@@ -200,7 +198,12 @@ export default function AdminUsersPage() {
         <BulkDeleteResults response={bulkResult.response} names={bulkResult.names} onClose={() => setBulkResult(null)} onForce={setForceItems} />
       ) : null}
       {forceItems && bulkResult ? (
-        createPortal(<BulkForceDialogView items={forceItems} names={bulkResult.names} typed={forceTyped} busy={false} error={null} onTyped={setForceTyped} onClose={() => { setForceItems(null); setForceTyped(''); }} onSubmit={() => undefined} />, document.body)
+        <BulkForceDialog
+          items={forceItems}
+          names={bulkResult.names}
+          onClose={() => setForceItems(null)}
+          onDone={(response) => { setForceItems(null); setBulkResult({ response, names: bulkResult.names }); setReloadKey((k) => k + 1); }}
+        />
       ) : null}
 
       <BulkSelectionBar count={selection.size} onClear={() => setSelection(new Map())} onDelete={() => setBulkOpen(true)} />

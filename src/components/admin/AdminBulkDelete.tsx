@@ -207,7 +207,7 @@ export function BulkForceDialogView({ items, names, typed, busy, error, onTyped,
 }) {
   const n = items.length;
   const expected = `FORCER ${n}`;
-  const ok = typed.trim().replace(/\s+/g, ' ').toUpperCase() === expected;
+  const ok = typed.trim().replace(/\s+/g, ' ') === expected;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 backdrop-blur-sm p-6" role="dialog" aria-modal="true" aria-labelledby="bulk-force-title">
       <div className="w-full max-w-[640px] max-h-full overflow-y-auto rounded-3xl bg-white shadow-2xl">
@@ -252,5 +252,29 @@ export function BulkForceDialogView({ items, names, typed, busy, error, onTyped,
         </div>
       </div>
     </div>
+  );
+}
+
+/** Fenêtre « Forcer la suppression » branchée : envoie le lot avec `force: true` et « FORCER n » ; `onDone` reçoit le résultat. */
+export function BulkForceDialog({ items, names, onClose, onDone }: { items: BulkResult[]; names: Record<string, string>; onClose: () => void; onDone: (response: BulkResponse) => void }) {
+  const [typed, setTyped] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const submit = async () => {
+    const text = typed.trim().replace(/\s+/g, ' ');
+    if (busy || text !== `FORCER ${items.length}`) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const response = await adminApi.bulkDeleteUsers(items.map((r) => r.userId), text, true);
+      onDone(response.data);
+    } catch (e) {
+      setError(bulkRequestErrorMessage(e));
+      setBusy(false);
+    }
+  };
+  return createPortal(
+    <BulkForceDialogView items={items} names={names} typed={typed} busy={busy} error={error} onTyped={setTyped} onClose={() => !busy && onClose()} onSubmit={submit} />,
+    document.body,
   );
 }
