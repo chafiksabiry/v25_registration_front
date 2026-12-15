@@ -198,8 +198,8 @@ export const adminApi = {
     };
   },
   /** Suppression en masse (≤ 50 comptes) ; `confirmText` = « SUPPRIMER N » tapé par l'admin. Résultat par compte. */
-  bulkDeleteUsers: async (userIds: string[], confirmText: string) => {
-    const response = await api.post('/admin/users/bulk-delete', { userIds, confirmText });
+  bulkDeleteUsers: async (userIds: string[], confirmText: string, force = false) => {
+    const response = await api.post('/admin/users/bulk-delete', force ? { userIds, confirmText, force: true } : { userIds, confirmText });
     return response.data as { success: boolean; data: import('../components/admin/bulkDeleteUtils').BulkResponse };
   },
   updateFinancials: async (

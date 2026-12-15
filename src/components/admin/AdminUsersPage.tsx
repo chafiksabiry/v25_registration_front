@@ -13,7 +13,8 @@ import { formatDay, isAccountDisabled, type AccountStatusFilter } from './accoun
 import AccountOfferBadge from './AccountOfferBadge';
 import { showsAccountOffer, type AccountOffer, type OfferFilter } from './accountOfferUtils';
 import { journeyRowLabel, type JourneyFilter, type SignupJourneyRow } from './signupJourneyUtils';
-import { BulkDeleteDialog, BulkDeleteResults, BulkSelectionBar } from './AdminBulkDelete';
+import { BulkDeleteDialog, BulkDeleteResults, BulkForceDialog, BulkSelectionBar } from './AdminBulkDelete';
+import type { BulkResult } from './bulkDeleteUtils';
 import {
   bulkLockReason,
   pageSelectionState,
@@ -107,6 +108,8 @@ export default function AdminUsersPage() {
   const [selection, setSelection] = useState<Selection>(() => new Map());
   const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkResult, setBulkResult] = useState<{ response: BulkResponse; names: Record<string, string> } | null>(null);
+  // Suppression forcée (validée le 15/12/2026) : comptes refusés pour cause d'équipe.
+  const [forceItems, setForceItems] = useState<BulkResult[] | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
@@ -192,7 +195,15 @@ export default function AdminUsersPage() {
       />
 
       {bulkResult ? (
-        <BulkDeleteResults response={bulkResult.response} names={bulkResult.names} onClose={() => setBulkResult(null)} />
+        <BulkDeleteResults response={bulkResult.response} names={bulkResult.names} onClose={() => setBulkResult(null)} onForce={setForceItems} />
+      ) : null}
+      {forceItems && bulkResult ? (
+        <BulkForceDialog
+          items={forceItems}
+          names={bulkResult.names}
+          onClose={() => setForceItems(null)}
+          onDone={(response) => { setForceItems(null); setBulkResult({ response, names: bulkResult.names }); setReloadKey((k) => k + 1); }}
+        />
       ) : null}
 
       <BulkSelectionBar count={selection.size} onClear={() => setSelection(new Map())} onDelete={() => setBulkOpen(true)} />
