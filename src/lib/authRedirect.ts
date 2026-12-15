@@ -302,7 +302,9 @@ async function computePostLoginRedirectUrl(
     ) {
       // Accounts that came from the standalone Call Centre product land there.
       // Le produit est porté par le compte (il survit à la déconnexion), avec repli sur le lien d'arrivée.
-      const callcentre = checkUserType.product === "callcentre" || isCallcentreProduct();
+      // Compte NOMAD (offre lue par le serveur) : poste NOMAD quelle que soit la page de connexion, jamais l'espace entreprise.
+      const nomadAccount = checkUserType.offer === "nomad";
+      const callcentre = nomadAccount || checkUserType.product === "callcentre" || isCallcentreProduct();
       if (isCallcentreProduct() && checkUserType.product !== "callcentre") {
         // Compte créé avant que le produit soit porté par le compte : on le rattache pour les prochaines connexions.
         auth.setProduct("callcentre", token).catch(() => undefined);
@@ -311,7 +313,7 @@ async function computePostLoginRedirectUrl(
       // Visiteur ou compte NOMAD (porte /nomad/connexion, parcours Nomad Solo, bouton « Tableau de bord ») : poste NOMAD /nomad/poste (adresses NOMAD du 24/11/2026) ;
       // le portail renvoie vers /nomad/mise-en-route tant que la mise en route n'est pas finie. Les autres comptes gardent
       // /telephony (le portail y redirige lui-même les comptes NOMAD).
-      const dest = callcentre && isNomadAccountHint() ? NOMAD_POST_LOGIN_PATH : companyWorkspacePath(checkUserType.userType, callcentre);
+      const dest = nomadAccount || (callcentre && isNomadAccountHint()) ? NOMAD_POST_LOGIN_PATH : companyWorkspacePath(checkUserType.userType, callcentre);
       // Porte NOMAD : le portail ouvre le parcours Nomad (profil « solo »), même dans un navigateur neuf.
       if (callcentre) handNomadProfileToPortal();
       try {
