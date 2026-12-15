@@ -739,7 +739,7 @@ export default function RegistrationDialog({
                         <ShieldCheck className="h-6 w-6 text-harx-400 mt-0.5 flex-shrink-0" />
                         <p className="text-sm text-slate-300 leading-relaxed">
                           {t(
-                            `register.termsIncludes.${legalAudience}`,
+                            `register.termsIncludes.${offerId === 'nomad' && legalAudience === 'callcenter' ? 'nomad' : legalAudience}`,
                             'These terms include the conditions that apply to your role on HARX.'
                           )}{' '}
                           {t('register.termsSecurity', 'We prioritize your data security.')}

@@ -393,6 +393,7 @@
     "termsIncludes": {
       "rep": "The Terms of Use include the terms specific to REPs: carrying out missions, pay, regulatory obligations.",
       "company": "The Terms of Use include the terms specific to Companies: publishing missions, working with REPs, the data processing agreement.",
+      "nomad": "The Terms of Use include the terms specific to NOMAD: subscription, number, call credit, voicemail and AI, protection of your data.",
       "callcenter": "The Terms of Use include the terms specific to contact centers: plans and subscription, launch offer and trial period, numbers, prepaid minutes, integrations, client portal, call compliance, the data processing agreement."
     },
     "termsOpenHint": "The documents open in a window, in French or English.",
@@ -723,7 +724,7 @@
     "typeAll": "All",
     "typeRep": "REPs",
     "typeCompany": "Companies",
-    "typeCallCenter": "Contact Centres",
+    "typeCallCenter": "Telephony (NOMAD and CLOUD)",
     "verifiedAll": "All statuses",
     "verifiedYes": "Verified",
     "verifiedNo": "Not verified",
