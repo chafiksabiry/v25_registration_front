@@ -375,6 +375,7 @@
     "placeholderConfirmPassword": "Confirme su contraseña",
     "errPasswordMismatch": "Las contraseñas no coinciden",
     "passwordMatch": "Las contraseñas coinciden",
+    "phoneFormatHint": "Escribe tu número en formato internacional, por ejemplo {{example}}.",
     "placeholderPhone": "+34 612 34 56 78",
     "termsAgreeText": "Al crear una cuenta, usted se compromete a cumplir nuestros",
     "termsLink": "Términos del servicio",

@@ -725,6 +725,9 @@ export default function RegistrationDialog({
                         data-testid="register-phone"
                       />
                     </div>
+                    <p className="text-sm text-slate-300 pl-1" data-testid="register-phone-hint">
+                      {t('register.phoneFormatHint', { example: phoneExample.replace(/ /g, '\u00a0'), defaultValue: 'Enter your number in international format, for example {{example}}.' })}
+                    </p>
                     {errors.phone && <p className="text-red-400 text-sm pl-2">{errors.phone}</p>}
                   </div>
                 )}

@@ -375,6 +375,7 @@
     "placeholderConfirmPassword": "Confirmez votre mot de passe",
     "errPasswordMismatch": "Les mots de passe ne correspondent pas",
     "passwordMatch": "Les mots de passe correspondent",
+    "phoneFormatHint": "Écrivez votre numéro au format international, par exemple {{example}}.",
     "placeholderPhone": "+33 6 12 34 56 78",
     "termsAgreeText": "En créant un compte, vous acceptez de vous conformer à nos",
     "termsLink": "Conditions d'utilisation",
