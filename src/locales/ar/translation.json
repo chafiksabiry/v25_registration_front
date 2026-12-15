@@ -375,6 +375,7 @@
     "placeholderConfirmPassword": "أكّد كلمة المرور",
     "errPasswordMismatch": "كلمتا المرور غير متطابقتين",
     "passwordMatch": "كلمتا المرور متطابقتان",
+    "phoneFormatHint": "اكتب رقمك بالصيغة الدولية، مثل {{example}}.",
     "placeholderPhone": "+212 6 12 34 56 78",
     "termsAgreeText": "بإنشاء حساب، فإنك توافق على الالتزام بـ",
     "termsLink": "شروط الخدمة",

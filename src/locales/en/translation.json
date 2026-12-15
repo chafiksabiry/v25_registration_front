@@ -375,6 +375,7 @@
     "placeholderConfirmPassword": "Confirm your password",
     "errPasswordMismatch": "Passwords do not match",
     "passwordMatch": "Passwords match",
+    "phoneFormatHint": "Enter your number in international format, for example {{example}}.",
     "placeholderPhone": "+44 7700 900123",
     "termsAgreeText": "By creating an account, you agree to comply with our",
     "termsLink": "Terms of Service",
