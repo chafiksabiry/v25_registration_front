@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertTriangle, CheckCircle2, CreditCard, Database, Info, Mail, PhoneOff, ShieldAlert, Trash2, X, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, CreditCard, Database, Info, Mail, PhoneOff, ShieldAlert, Trash2, UserMinus, X, XCircle } from 'lucide-react';
 import { adminApi } from '../../lib/api';
 import AccountOfferBadge from './AccountOfferBadge';
 import {
@@ -151,8 +151,10 @@ export function BulkDeleteDialog({ rows, onClose, onDone }: { rows: BulkRow[]; o
 }
 
 /** Panneau des résultats : supprimés / refusés (raison en français) / en échec. `names` : nom affiché par identifiant. */
-export function BulkDeleteResults({ response, names, onClose }: { response: BulkResponse; names: Record<string, string>; onClose: () => void }) {
+export function BulkDeleteResults({ response, names, onClose, onForce }: { response: BulkResponse; names: Record<string, string>; onClose: () => void; onForce?: (items: BulkResult[]) => void }) {
   const groups = groupBulkResults(response.results);
+  // Comptes refusés parce que leur entreprise a d'autres membres : seuls ceux-là peuvent être supprimés en forçant.
+  const withMembers = groups.refused.filter((r) => r.code === 'COMPANY_HAS_MEMBERS');
   const { totals } = response;
   const line = (r: BulkResult, detail: React.ReactNode) => (
     <li key={r.userId} className="flex flex-wrap items-baseline gap-x-2 px-3 py-2 text-sm">
@@ -184,9 +186,71 @@ export function BulkDeleteResults({ response, names, onClose }: { response: Bulk
       <div className="pl-3 grid grid-cols-1 lg:grid-cols-3 gap-4">
         {section('deleted', 'Supprimés', <CheckCircle2 size={16} />, 'text-emerald-700', groups.deleted, (r) =>
           r.confirmationEmailSent === false ? <span className="text-amber-700">E-mail de confirmation non envoyé.</span> : null)}
-        {section('refused', 'Refusés', <ShieldAlert size={16} />, 'text-amber-700', groups.refused, (r) => <span className="text-amber-800">{bulkReasonText(r.code)}</span>)}
+        <div className="space-y-2">
+          {section('refused', 'Refusés', <ShieldAlert size={16} />, 'text-amber-700', groups.refused, (r) => <span className="text-amber-800">{bulkReasonText(r.code)}</span>)}
+          {withMembers.length && onForce ? (
+            <button type="button" className="admin-btn-danger-outline w-full justify-center" onClick={() => onForce(withMembers)} data-testid="bulk-force-open">
+              <Trash2 size={16} /> Forcer la suppression ({withMembers.length} avec équipe)
+            </button>
+          ) : null}
+        </div>
         {section('failed', 'En échec', <XCircle size={16} />, 'text-red-700', groups.failed, (r) => <span className="text-red-700">{bulkReasonText(r.code)}</span>)}
       </div>
     </section>
+  );
+}
+
+/** Fenêtre « Forcer la suppression » : comptes refusés pour cause d'équipe ; les membres gardent leur compte, détachés de l'entreprise. */
+export function BulkForceDialogView({ items, names, typed, busy, error, onTyped, onClose, onSubmit }: {
+  items: BulkResult[]; names: Record<string, string>; typed: string; busy: boolean; error: string | null;
+  onTyped: (value: string) => void; onClose: () => void; onSubmit: () => void;
+}) {
+  const n = items.length;
+  const expected = `FORCER ${n}`;
+  const ok = typed.trim().replace(/\s+/g, ' ').toUpperCase() === expected;
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 backdrop-blur-sm p-6" role="dialog" aria-modal="true" aria-labelledby="bulk-force-title">
+      <div className="w-full max-w-[640px] max-h-full overflow-y-auto rounded-3xl bg-white shadow-2xl">
+        <div className="flex items-start gap-4 border-b border-slate-100 px-7 pt-6 pb-5">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-red-50 text-red-600 border border-red-100"><AlertTriangle size={22} /></span>
+          <div className="flex-1">
+            <h2 id="bulk-force-title" className="text-xl font-black text-slate-900">Forcer la suppression de {n} compte{n > 1 ? 's' : ''} avec équipe ?</h2>
+            <p className="text-sm text-slate-500 mt-1">Cette action ne peut pas être annulée. Les entreprises de ces comptes sont supprimées avec eux.</p>
+          </div>
+          <button type="button" className="text-slate-400 hover:text-slate-600" onClick={onClose} aria-label="Fermer" disabled={busy}><X size={20} /></button>
+        </div>
+        <div className="px-7 py-5 space-y-4">
+          <ul className="max-h-48 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100" data-testid="bulk-force-list">
+            {items.map((r) => (
+              <li key={r.userId} className="px-3 py-2 text-sm">
+                <b className="block truncate text-slate-900">{names[r.userId] || '—'}</b>
+                <span className="block truncate text-[13px] text-slate-500">{r.email || r.userId}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="flex gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-amber-700 border border-amber-200"><UserMinus size={18} /></span>
+            <span>
+              <b className="block text-slate-900 text-sm">Membres détachés de l’entreprise</b>
+              <span className="text-[13px] text-slate-700">Les agents et administrateurs invités gardent leur propre compte, mais perdent l’accès à l’entreprise supprimée et à ses données.</span>
+            </span>
+          </div>
+          <p className="text-xs text-slate-500 flex gap-1.5">
+            <Info size={14} className="mt-0.5 shrink-0" /> Ensuite, chaque compte est supprimé comme depuis sa fiche : abonnement résilié, numéros remis en stock, données supprimées, e-mail libéré. La suppression forcée est notée dans le journal d’administration.
+          </p>
+          <label className="block">
+            <span className="text-sm font-bold text-slate-700">Pour confirmer, tapez : <span className="font-mono text-red-600">{expected}</span></span>
+            <input className={`admin-input !pl-3 mt-2 ${ok ? '!border-emerald-400' : ''}`} value={typed} onChange={(e) => onTyped(e.target.value)} autoComplete="off" spellCheck={false} disabled={busy} data-testid="bulk-force-confirm-text" />
+          </label>
+          {error ? <p className="text-sm font-bold text-red-600" role="alert">{error}</p> : null}
+        </div>
+        <div className="flex items-center justify-end gap-3 border-t border-slate-100 bg-slate-50/70 px-7 py-4">
+          <button type="button" className="admin-btn-secondary" onClick={onClose} disabled={busy}>Annuler</button>
+          <button type="button" className="admin-btn-danger-solid" onClick={onSubmit} disabled={!ok || busy} data-testid="bulk-force-submit">
+            <Trash2 size={16} /> {busy ? 'Suppression en cours…' : `Forcer la suppression de ${n} compte${n > 1 ? 's' : ''}`}
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }

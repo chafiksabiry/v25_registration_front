@@ -13,7 +13,9 @@ import { formatDay, isAccountDisabled, type AccountStatusFilter } from './accoun
 import AccountOfferBadge from './AccountOfferBadge';
 import { showsAccountOffer, type AccountOffer, type OfferFilter } from './accountOfferUtils';
 import { journeyRowLabel, type JourneyFilter, type SignupJourneyRow } from './signupJourneyUtils';
-import { BulkDeleteDialog, BulkDeleteResults, BulkSelectionBar } from './AdminBulkDelete';
+import { BulkDeleteDialog, BulkDeleteResults, BulkForceDialogView, BulkSelectionBar } from './AdminBulkDelete';
+import { createPortal } from 'react-dom';
+import type { BulkResult } from './bulkDeleteUtils';
 import {
   bulkLockReason,
   pageSelectionState,
@@ -107,6 +109,9 @@ export default function AdminUsersPage() {
   const [selection, setSelection] = useState<Selection>(() => new Map());
   const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkResult, setBulkResult] = useState<{ response: BulkResponse; names: Record<string, string> } | null>(null);
+  // Suppression forcée (maquette) : comptes refusés pour cause d'équipe.
+  const [forceItems, setForceItems] = useState<BulkResult[] | null>(null);
+  const [forceTyped, setForceTyped] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
@@ -192,7 +197,10 @@ export default function AdminUsersPage() {
       />
 
       {bulkResult ? (
-        <BulkDeleteResults response={bulkResult.response} names={bulkResult.names} onClose={() => setBulkResult(null)} />
+        <BulkDeleteResults response={bulkResult.response} names={bulkResult.names} onClose={() => setBulkResult(null)} onForce={setForceItems} />
+      ) : null}
+      {forceItems && bulkResult ? (
+        createPortal(<BulkForceDialogView items={forceItems} names={bulkResult.names} typed={forceTyped} busy={false} error={null} onTyped={setForceTyped} onClose={() => { setForceItems(null); setForceTyped(''); }} onSubmit={() => undefined} />, document.body)
       ) : null}
 
       <BulkSelectionBar count={selection.size} onClear={() => setSelection(new Map())} onDelete={() => setBulkOpen(true)} />
