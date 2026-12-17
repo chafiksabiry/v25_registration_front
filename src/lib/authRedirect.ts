@@ -289,6 +289,13 @@ async function computePostLoginRedirectUrl(
 ): Promise<string | null> {
   try {
     const checkUserType = await auth.checkUserType(userId);
+    // Compte NOMAD sans type enregistré (compte créé dans l'app avant le 16/12/2026) : parcours NOMAD, jamais l'espace entreprise
+    // (/company) ni le parcours CLOUD. NOMAD, CLOUD et entreprise sont des chemins distincts.
+    if (checkUserType.userType == null && checkUserType.offer === "nomad") {
+      localStorage.setItem("userType", "call-center");
+      handNomadProfileToPortal();
+      return NOMAD_POST_LOGIN_PATH;
+    }
     if (checkUserType.userType == null) return null;
 
     if (checkUserType.userType === "admin") {

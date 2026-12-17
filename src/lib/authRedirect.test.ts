@@ -105,3 +105,18 @@ describe('invited agent without forced password', () => {
     expect(await login()).toMatch(/\/dashboard$/);
   });
 });
+
+describe('compte NOMAD sans type (créé dans l’app avant le 16/12/2026)', () => {
+  it('offre NOMAD -> parcours NOMAD, jamais l’espace entreprise', async () => {
+    checkUserType.mockResolvedValue({ userType: null, offer: 'nomad' });
+    const dest = await login();
+    expect(dest).toBe('/nomad/poste');
+    expect(dest).not.toContain('/company');
+    expect(localStorage.getItem('userType')).toBe('call-center');
+  });
+
+  it('sans type ni offre NOMAD -> inchangé (aucune destination)', async () => {
+    checkUserType.mockResolvedValue({ userType: null, offer: null });
+    expect(await login()).toBeNull();
+  });
+});
