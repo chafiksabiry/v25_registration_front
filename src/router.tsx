@@ -41,6 +41,7 @@ import AdminCompanyPlansPage from './components/admin/AdminCompanyPlansPage';
 import AdminRepPlansPage from './components/admin/AdminRepPlansPage';
 import AdminObjectivesPage from './components/admin/AdminObjectivesPage';
 import AdminCallLogPage from './components/admin/AdminCallLogPage';
+import AdminNumbersPage from './components/admin/AdminNumbersPage';
 import AdminSignupFollowupPage from './components/admin/AdminSignupFollowupPage';
 import AdminInboxPage from './components/admin/AdminInboxPage';
 import AdminIdentityPage from './components/admin/AdminIdentityPage';
@@ -192,6 +193,7 @@ const routes: RouteObject[] = [
             { path: 'ai-tokens', element: <AdminAiTokensPage /> },
             { path: 'objectives', element: <AdminObjectivesPage /> },
             { path: 'calls', element: <AdminCallLogPage /> },
+            { path: 'numbers', element: <AdminNumbersPage /> },
             { path: 'relances', element: <AdminSignupFollowupPage /> },
             { path: 'inbox', element: <AdminInboxPage /> },
             { path: 'identity', element: <AdminIdentityPage /> },
