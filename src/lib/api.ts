@@ -177,6 +177,8 @@ export const adminApi = {
     const response = await api.get('/admin/calls', { params });
     return response.data;
   },
+  /** Contrôle quotidien des numéros : fournisseurs (Twilio, Telnyx) face à la facturation HARX. */
+  numbers: async (refresh = false) => (await api.get('/admin/numbers', { params: refresh ? { refresh: 1 } : undefined })).data,
   userDetail: async (userId: string) => {
     const response = await api.get(`/admin/users/${userId}`);
     return response.data;
