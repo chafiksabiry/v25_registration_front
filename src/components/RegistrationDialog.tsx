@@ -60,7 +60,12 @@ export default function RegistrationDialog({
   const navState = (location.state as RegisterNavState | null) ?? null;
   const registerPath = useMemo(() => resolveRegisterPath(location.pathname), [location.pathname]);
   const [searchParams] = useSearchParams();
-  const step = stepFromSearch(readBrowserSearchStep() || searchParams.get('step'));
+  // NOMAD et EXPAT (décision du fondateur, 02/01/2027) : le nom n'est plus demandé, il est lu sur le document envoyé à la mise en route.
+  // Le parcours commence à l'e-mail ; TAAS, CLOUD et REPS gardent l'étape « Nom ».
+  const noName = (defaultUserType === 'call-center' || (defaultUserType === undefined && isCallcentreProduct())) && isNomadVisitor();
+  const firstStep: RegisterFormStep = noName ? 'email' : 'name';
+  const urlStep = stepFromSearch(readBrowserSearchStep() || searchParams.get('step'));
+  const step: Step = noName && urlStep === 'name' ? 'email' : urlStep;
   const [showProfilePrompt, setShowProfilePrompt] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   // Confirmation du mot de passe : saisie locale, jamais envoyée au serveur.
@@ -174,7 +179,7 @@ export default function RegistrationDialog({
   const validatePhone = (phone: string) => phone.trim() !== '' && isValidOptionalPhone(phone);
 
   const getFirstIncompleteStep = (): RegisterFormStep | null => {
-    if (formData.fullName.trim().length < 3) return 'name';
+    if (!noName && formData.fullName.trim().length < 3) return 'name';
     if (!validateEmail(formData.email)) return 'email';
     if (!validatePassword(formData.password)) return 'password';
     if (!validatePhone(formData.phone)) return 'phone';
@@ -516,7 +521,7 @@ export default function RegistrationDialog({
   };
 
   const goBack = () => {
-    if (step === 'name' && navState?.scrollTo && onNavigateToSection) {
+    if (step === firstStep && navState?.scrollTo && onNavigateToSection) {
       onNavigateToSection(navState.scrollTo);
       return;
     }
@@ -579,7 +584,7 @@ export default function RegistrationDialog({
               {/* Indicateur d'avancement : une pastille par étape, reliées par une barre qui se remplit */}
               {step !== 'success' && (
                 <div className="auth-stepper mb-8" data-testid="register-stepper" aria-label={t('register.progress', 'Progress')}>
-                  {(['name', 'email', 'password', 'phone', 'terms', 'verification'] as const).map((s, idx, all) => {
+                  {(['name', 'email', 'password', 'phone', 'terms', 'verification'] as const).filter((s) => !(noName && s === 'name')).map((s, idx, all) => {
                     const currentIdx = all.indexOf(step as (typeof all)[number]);
                     const StepIcon = { name: User, email: Mail, password: Lock, phone: Phone, terms: ShieldCheck, verification: KeyRound }[s];
                     const state = idx < currentIdx ? 'done' : idx === currentIdx ? 'active' : 'todo';
@@ -599,7 +604,7 @@ export default function RegistrationDialog({
                 {/* Sous 1024 px, le panneau de gauche est masqué : pastille « 1 mois offert » au-dessus du titre. */}
                 {inviteAccepted && step !== 'success' ? <LaunchOfferPill className="mb-[18px] lg:hidden" /> : null}
                 <h2 className="text-3xl font-extrabold text-white mb-2">
-                  {step === 'name' ? t('register.titleName', 'Create Account') :
+                  {step === firstStep ? t('register.titleName', 'Create Account') :
                     step === 'email' ? t('register.titleEmail', 'Contact Details') :
                       step === 'password' ? t('register.titlePassword', 'Secure Account') :
                         step === 'phone' ? t('register.titlePhone', 'Phone Verification') :
@@ -874,7 +879,7 @@ export default function RegistrationDialog({
                   </div>
                 )}
 
-                {!isLoading && step === 'name' && (
+                {!isLoading && step === firstStep && (
                   <div className="mt-8 text-center border-t border-white/[0.06] pt-6">
                     <p className="text-slate-400 text-sm">
                       {t('register.alreadyHaveAccount', 'Already have an account?')} {' '}
