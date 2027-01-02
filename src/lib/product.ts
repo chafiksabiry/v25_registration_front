@@ -85,8 +85,10 @@ export function rememberNomadSoloOffer(search: string = ''): void {
   try {
     // Appelé à chaque affichage de l'écran : l'arrivée (offre pas encore Nomad Solo) efface les restes d'un autre parcours ;
     // les étapes suivantes (?step=…, sans ?price=) ne les effacent plus.
-    const arrival = localStorage.getItem(PORTAL_PLAN_KEY) !== 'nomad_solo';
-    localStorage.setItem(PORTAL_PLAN_KEY, 'nomad_solo');
+    const current = localStorage.getItem(PORTAL_PLAN_KEY);
+    // EXPAT choisi sur la page NOMAD (même adresse d'inscription) : gardé, sinon le client se voit vendre NOMAD au paiement.
+    const arrival = current !== 'nomad_solo' && current !== 'nomad_expat';
+    if (arrival) localStorage.setItem(PORTAL_PLAN_KEY, 'nomad_solo');
     localStorage.setItem(PORTAL_PROFILE_KEY, 'solo');
     if (arrival) localStorage.removeItem(PORTAL_NAME_KEY);
     const price = new URLSearchParams(search).get('price');
@@ -146,8 +148,8 @@ export function clearProduct(): void {
 }
 
 /** Offre choisie sur la page d'accueil Téléphonie (mémorisée par l'application, même origine), si elle est connue. */
-export type TelephonyPlan = 'nomad_solo' | 'accueil' | 'full_scope' | 'multi_clients';
-const PLANS: TelephonyPlan[] = ['nomad_solo', 'accueil', 'full_scope', 'multi_clients'];
+export type TelephonyPlan = 'nomad_solo' | 'nomad_expat' | 'accueil' | 'full_scope' | 'multi_clients';
+const PLANS: TelephonyPlan[] = ['nomad_solo', 'nomad_expat', 'accueil', 'full_scope', 'multi_clients'];
 
 export function readPendingPlan(): TelephonyPlan | null {
   try {
@@ -182,7 +184,7 @@ export function isNomadVisitor(pathname: string = currentPathname()): boolean {
     /* ignore */
   }
   const plan = readPendingPlan();
-  if (plan) return plan === 'nomad_solo';
+  if (plan) return plan === 'nomad_solo' || plan === 'nomad_expat';
   try {
     return localStorage.getItem('harx_cc_pending_profile') === 'solo';
   } catch {
