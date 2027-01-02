@@ -18,7 +18,7 @@ import {
 import { clearSessionUserId, isSessionActive, syncSessionUserIdCookie } from '../lib/authRedirect';
 import { canGoBackInHistory } from '../hooks/useHistoryBack';
 import { hardNavigate } from '../lib/appNavigation';
-import { isCallcentreProduct, isNomadVisitor, readPendingPlan, telephonySignupDestination } from '../lib/product';
+import { isCallcentreProduct, isNomadVisitor, isTravelerVisitor, readPendingPlan, telephonySignupDestination } from '../lib/product';
 import { signupJourneyFor } from '../lib/signupJourney';
 import { isCloudReceptionistAccountPath } from '../lib/cloudReceptionist';
 import { OFFERS, activeMark } from '../config/offers';
@@ -60,7 +60,13 @@ export default function RegistrationDialog({
   const navState = (location.state as RegisterNavState | null) ?? null;
   const registerPath = useMemo(() => resolveRegisterPath(location.pathname), [location.pathname]);
   const [searchParams] = useSearchParams();
-  const step = stepFromSearch(readBrowserSearchStep() || searchParams.get('step'));
+  // NOMAD et EXPAT (décision du fondateur, 02/01/2027) : le nom n'est plus demandé, il est lu sur le document envoyé à la mise en route.
+  // Un seul écran : l'e-mail. Mot de passe, téléphone et code sont demandés à l'activation, après le paiement.
+  // TAAS, CLOUD, REPS et NOMAD Traveler gardent l'inscription complète.
+  const noName = (defaultUserType === 'call-center' || (defaultUserType === undefined && isCallcentreProduct())) && isNomadVisitor() && !isTravelerVisitor();
+  const firstStep: RegisterFormStep = noName ? 'email' : 'name';
+  const urlStep = stepFromSearch(readBrowserSearchStep() || searchParams.get('step'));
+  const step: Step = noName ? 'email' : urlStep;
   const [showProfilePrompt, setShowProfilePrompt] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   // Confirmation du mot de passe : saisie locale, jamais envoyée au serveur.
@@ -82,6 +88,7 @@ export default function RegistrationDialog({
   const [emailNotice, setEmailNotice] = useState<string | null>(null);
   const [isResendingEmail, setIsResendingEmail] = useState(false);
   const [registeredUserId, setRegisteredUserId] = useState<string | null>(null);
+  const [existingAccount, setExistingAccount] = useState(false);
   const [legalPart, setLegalPart] = useState<number | null>(null);
   const { t, i18n } = useTranslation();
   // Exemple de numéro selon le pays du visiteur (plus de numéro américain pour tous).
@@ -174,7 +181,7 @@ export default function RegistrationDialog({
   const validatePhone = (phone: string) => phone.trim() !== '' && isValidOptionalPhone(phone);
 
   const getFirstIncompleteStep = (): RegisterFormStep | null => {
-    if (formData.fullName.trim().length < 3) return 'name';
+    if (!noName && formData.fullName.trim().length < 3) return 'name';
     if (!validateEmail(formData.email)) return 'email';
     if (!validatePassword(formData.password)) return 'password';
     if (!validatePhone(formData.phone)) return 'phone';
@@ -283,6 +290,44 @@ export default function RegistrationDialog({
     }
   };
 
+  /** NOMAD, EXPAT : compte créé avec l'e-mail, session ouverte, puis mise en route aussitôt. */
+  const createNomadAccount = async (newErrors: Record<string, string>) => {
+    setIsLoading(true);
+    setExistingAccount(false);
+    let created: { token: string; userId: string };
+    try {
+      created = await auth.nomadSignup({
+        email: formData.email.trim(),
+        termsAccepted: true,
+        signup: signupJourneyFor({ pathname: window.location.pathname, plan: readPendingPlan(), nomadVisitor: true, lang: i18n.language }),
+      });
+    } catch (error) {
+      const code = (error as { response?: { data?: { code?: string } } }).response?.data?.code;
+      if (code === 'ACCOUNT_EXISTS') {
+        newErrors.email = t('register.errEmailTaken', 'This email is already registered');
+        setExistingAccount(true);
+      } else if (code === 'RESUME_LINK_SENT') setEmailNotice(t('register.resumeLinkSent', 'You have already started with this email. We have sent you a link: open it to pick up where you left off.'));
+      else if (code === 'INVALID_EMAIL') newErrors.email = t('register.errEmail', 'Please enter a valid email address');
+      else if (code === 'RATE_LIMITED') newErrors.general = t('register.errTooMany', 'Too many attempts. Please try again in a few minutes.');
+      else newErrors.general = t('register.errCreate', 'We can’t create the account right now. Please try again in a moment.');
+      return;
+    }
+    setToken(created.token);
+    syncSessionUserIdCookie(created.token);
+    if (invite.open) {
+      await saveInviteCodeAfterSignup({
+        api: invite.api,
+        state: invite.stateForSave(),
+        token: created.token,
+        session: (() => { try { return sessionStorage; } catch { return undefined; } })(),
+        local: (() => { try { return localStorage; } catch { return undefined; } })(),
+      });
+    }
+    try { localStorage.removeItem('pendingUserType'); sessionStorage.removeItem('pendingRegistration'); } catch { /* stockage indisponible */ }
+    trackSignUpConversion('call-center');
+    hardNavigate(telephonySignupDestination());
+  };
+
   const handleNext = async () => {
     const newErrors: Record<string, string> = {};
 
@@ -310,6 +355,8 @@ export default function RegistrationDialog({
         case 'email':
           if (!validateEmail(formData.email)) {
             newErrors.email = t('register.errEmail', 'Please enter a valid email address');
+          } else if (noName) {
+            await createNomadAccount(newErrors);
           } else {
             setIsLoading(true);
             try {
@@ -516,7 +563,7 @@ export default function RegistrationDialog({
   };
 
   const goBack = () => {
-    if (step === 'name' && navState?.scrollTo && onNavigateToSection) {
+    if (step === firstStep && navState?.scrollTo && onNavigateToSection) {
       onNavigateToSection(navState.scrollTo);
       return;
     }
@@ -543,6 +590,40 @@ export default function RegistrationDialog({
     else if (action.type === 'hard') hardNavigate(action.url);
     else navigate(action.to);
   };
+
+  // Conditions acceptées en créant le compte : étape « Conditions », ou le même écran que l'e-mail (NOMAD, EXPAT).
+  const legalConsent = (
+    <>
+                    <p className="text-sm text-slate-300 leading-relaxed pl-1">
+                      <Trans
+                        i18nKey="register.termsByClick"
+                        defaults="By creating your account, you accept the <terms>Terms of Use</terms> and the <privacy>Privacy Policy</privacy>."
+                        components={{
+                          terms: (
+                            <button
+                              type="button"
+                              onClick={() => setLegalPart(0)}
+                              className="text-harx-400 underline underline-offset-2 hover:text-harx-300"
+                            />
+                          ),
+                          privacy: (
+                            <button
+                              type="button"
+                              onClick={() => setLegalPart(2)}
+                              className="text-harx-400 underline underline-offset-2 hover:text-harx-300"
+                            />
+                          ),
+                        }}
+                      />
+                    </p>
+                    <LegalViewerModal
+                      open={legalPart !== null}
+                      audience={legalAudience}
+                      initialPart={legalPart ?? 0}
+                      onClose={() => setLegalPart(null)}
+                    />
+    </>
+  );
 
   return (
     <div className="min-h-screen w-full flex flex-col bg-space-dark-950 text-white animate-fade-in relative overflow-auto">
@@ -577,9 +658,9 @@ export default function RegistrationDialog({
               {offerId && step !== 'success' ? <div className="mb-6 flex justify-center text-white [&_svg]:h-10 [&_svg]:w-auto [&_svg]:max-w-full [&_svg]:overflow-visible" data-testid="register-offer-word"><OfferWordmark offer={offerId} label={offerWord ?? ''} /></div> : null}
 
               {/* Indicateur d'avancement : une pastille par étape, reliées par une barre qui se remplit */}
-              {step !== 'success' && (
+              {step !== 'success' && !noName && (
                 <div className="auth-stepper mb-8" data-testid="register-stepper" aria-label={t('register.progress', 'Progress')}>
-                  {(['name', 'email', 'password', 'phone', 'terms', 'verification'] as const).map((s, idx, all) => {
+                  {(['name', 'email', 'password', 'phone', 'terms', 'verification'] as const).filter((s) => !(noName && s === 'name')).map((s, idx, all) => {
                     const currentIdx = all.indexOf(step as (typeof all)[number]);
                     const StepIcon = { name: User, email: Mail, password: Lock, phone: Phone, terms: ShieldCheck, verification: KeyRound }[s];
                     const state = idx < currentIdx ? 'done' : idx === currentIdx ? 'active' : 'todo';
@@ -599,7 +680,7 @@ export default function RegistrationDialog({
                 {/* Sous 1024 px, le panneau de gauche est masqué : pastille « 1 mois offert » au-dessus du titre. */}
                 {inviteAccepted && step !== 'success' ? <LaunchOfferPill className="mb-[18px] lg:hidden" /> : null}
                 <h2 className="text-3xl font-extrabold text-white mb-2">
-                  {step === 'name' ? t('register.titleName', 'Create Account') :
+                  {step === firstStep ? t('register.titleName', 'Create Account') :
                     step === 'email' ? t('register.titleEmail', 'Contact Details') :
                       step === 'password' ? t('register.titlePassword', 'Secure Account') :
                         step === 'phone' ? t('register.titlePhone', 'Phone Verification') :
@@ -608,7 +689,7 @@ export default function RegistrationDialog({
                 </h2>
                 <p className="text-slate-400 text-sm">
                   {step === 'name' ? t('register.descName', "Let's get to know you.") :
-                    step === 'email' ? t('register.descEmail', 'Where should we send updates?') :
+                    step === 'email' ? noName ? t('register.descEmailOnly', 'Your email is all we need to get started.') : t('register.descEmail', 'Where should we send updates?') :
                       step === 'password' ? t('register.descPassword', 'Protect your account.') :
                         step === 'phone' ? t('register.descPhone', 'For account security.') :
                           step === 'terms' ? t('register.descTerms', 'Review our policies.') :
@@ -652,13 +733,22 @@ export default function RegistrationDialog({
                       <input
                         type="email"
                         value={formData.email}
-                        onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                        onChange={(e) => { setFormData({ ...formData, email: e.target.value }); setExistingAccount(false); if (noName) setEmailNotice(null); }}
+                        onKeyDown={(e) => { if (noName && e.key === 'Enter' && !isLoading) { e.preventDefault(); void handleNext(); } }}
                         className="input-premium-glow"
                         placeholder={t('register.placeholderEmail', 'Email')}
                         autoFocus
                       />
                     </div>
                     {errors.email && <p className="text-red-400 text-sm pl-2">{errors.email}</p>}
+                    {noName && existingAccount ? (
+                      <button type="button" onClick={onSignIn} className="inline-flex min-h-[44px] items-center pl-2 text-harx-400 font-semibold hover:text-harx-300 hover:underline">
+                        {t('register.signIn', 'Sign in')}
+                      </button>
+                    ) : null}
+                    {noName && emailNotice ? <p role="status" className="rounded-xl border border-green-900/50 bg-green-950/30 p-4 text-sm text-slate-200" data-testid="nomad-resume-sent">{emailNotice}</p> : null}
+                    {noName && invite.open ? <InviteCodeField invite={invite} /> : null}
+                    {noName ? legalConsent : null}
                   </div>
                 )}
 
@@ -747,34 +837,7 @@ export default function RegistrationDialog({
                       </div>
                     </div>
 
-                    <p className="text-sm text-slate-300 leading-relaxed pl-1">
-                      <Trans
-                        i18nKey="register.termsByClick"
-                        defaults="By creating your account, you accept the <terms>Terms of Use</terms> and the <privacy>Privacy Policy</privacy>."
-                        components={{
-                          terms: (
-                            <button
-                              type="button"
-                              onClick={() => setLegalPart(0)}
-                              className="text-harx-400 underline underline-offset-2 hover:text-harx-300"
-                            />
-                          ),
-                          privacy: (
-                            <button
-                              type="button"
-                              onClick={() => setLegalPart(2)}
-                              className="text-harx-400 underline underline-offset-2 hover:text-harx-300"
-                            />
-                          ),
-                        }}
-                      />
-                    </p>
-                    <LegalViewerModal
-                      open={legalPart !== null}
-                      audience={legalAudience}
-                      initialPart={legalPart ?? 0}
-                      onClose={() => setLegalPart(null)}
-                    />
+                    {legalConsent}
                   </div>
                 )}
 
@@ -854,7 +917,7 @@ export default function RegistrationDialog({
                       <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
                     ) : (
                       <>
-                        <span>{step === 'terms' ? t('register.btnCreateAccount', 'Create Account') : step === 'verification' ? t('register.btnVerifyComplete', 'Verify & Complete') : t('register.btnContinue', 'Continue')}</span>
+                        <span>{step === 'terms' || (noName && step === 'email') ? t('register.btnCreateAccount', 'Create Account') : step === 'verification' ? t('register.btnVerifyComplete', 'Verify & Complete') : t('register.btnContinue', 'Continue')}</span>
                         <ArrowRight className="h-5 w-5" />
                       </>
                     )}
@@ -874,7 +937,7 @@ export default function RegistrationDialog({
                   </div>
                 )}
 
-                {!isLoading && step === 'name' && (
+                {!isLoading && step === firstStep && (
                   <div className="mt-8 text-center border-t border-white/[0.06] pt-6">
                     <p className="text-slate-400 text-sm">
                       {t('register.alreadyHaveAccount', 'Already have an account?')} {' '}

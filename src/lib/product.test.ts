@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { CALLCENTRE_PATH, companyWorkspacePath } from './product';
+import { describe, expect, it, vi } from 'vitest';
+import { CALLCENTRE_PATH, companyWorkspacePath, isTravelerVisitor } from './product';
 
 describe('companyWorkspacePath (arbitrage 12)', () => {
   it('envoie un compte Call Center vers /telephony, plus jamais vers /call-center', () => {
@@ -21,5 +21,18 @@ describe('companyWorkspacePath (arbitrage 12)', () => {
     for (const t of ['call-center', 'company', 'rep', null]) {
       for (const p of [true, false]) expect(companyWorkspacePath(t, p).startsWith('/call-center')).toBe(false);
     }
+  });
+});
+
+describe('isTravelerVisitor : Traveler garde l’inscription complète, NOMAD et EXPAT l’e-mail seul', () => {
+  it('suit l’offre retenue par le portail', () => {
+    let pending: string | null = null;
+    vi.stubGlobal('localStorage', { getItem: (k: string) => (k === 'harx_pending_offer' ? pending : null) });
+    expect(isTravelerVisitor()).toBe(false);
+    pending = 'nomad_expat';
+    expect(isTravelerVisitor()).toBe(false);
+    pending = 'nomad_traveler';
+    expect(isTravelerVisitor()).toBe(true);
+    vi.unstubAllGlobals();
   });
 });
