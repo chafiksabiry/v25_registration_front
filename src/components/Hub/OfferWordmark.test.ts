@@ -7,10 +7,10 @@ import { OfferWordmark } from './OfferWordmark';
 const render = (id: 'taas' | 'cloud' | 'nomad') => renderToStaticMarkup(React.createElement(OfferWordmark, { offer: id, label: id.toUpperCase() }));
 
 describe('wordmarks des offres', () => {
-  it('trois dessins distincts, même trait de 4,2 unités', () => {
-    expect(Object.keys(WORDMARKS).sort()).toEqual(['cloud', 'nomad', 'taas']);
+  it('quatre dessins distincts, même trait de 4,2 unités', () => {
+    expect(Object.keys(WORDMARKS).sort()).toEqual(['cloud', 'expat', 'nomad', 'taas']);
     const sigs = Object.values(WORDMARKS).map((w) => w.viewBox + w.paths.map((p) => p.d + (p.transform ?? '')).join('|'));
-    expect(new Set(sigs).size).toBe(3);
+    expect(new Set(sigs).size).toBe(4);
     expect(WORDMARK_STROKE_WIDTH).toBe(4.2);
     expect(WORDMARKS.nomad.viewBox).toBe('-6 -6 482 52');
     expect(WORDMARKS.taas.viewBox).toBe('-6 -6 420 52');
@@ -20,7 +20,7 @@ describe('wordmarks des offres', () => {
     expect(WORDMARKS.cloud.paths).toHaveLength(5);
   });
 
-  for (const id of ['taas', 'cloud', 'nomad'] as const) {
+  for (const id of ['taas', 'cloud', 'nomad', 'expat'] as const) {
     it(`${id} : texte masqué lisible, SVG aria-hidden, dir ltr, trait en currentColor`, () => {
       const html = render(id);
       expect(html).toContain(`<span class="sr-only">${id.toUpperCase()}</span>`);
