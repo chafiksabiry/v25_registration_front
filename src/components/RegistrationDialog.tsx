@@ -549,6 +549,40 @@ export default function RegistrationDialog({
     else navigate(action.to);
   };
 
+  // Conditions acceptées en créant le compte : étape « Conditions », ou le même écran que l'e-mail (NOMAD, EXPAT).
+  const legalConsent = (
+    <>
+                    <p className="text-sm text-slate-300 leading-relaxed pl-1">
+                      <Trans
+                        i18nKey="register.termsByClick"
+                        defaults="By creating your account, you accept the <terms>Terms of Use</terms> and the <privacy>Privacy Policy</privacy>."
+                        components={{
+                          terms: (
+                            <button
+                              type="button"
+                              onClick={() => setLegalPart(0)}
+                              className="text-harx-400 underline underline-offset-2 hover:text-harx-300"
+                            />
+                          ),
+                          privacy: (
+                            <button
+                              type="button"
+                              onClick={() => setLegalPart(2)}
+                              className="text-harx-400 underline underline-offset-2 hover:text-harx-300"
+                            />
+                          ),
+                        }}
+                      />
+                    </p>
+                    <LegalViewerModal
+                      open={legalPart !== null}
+                      audience={legalAudience}
+                      initialPart={legalPart ?? 0}
+                      onClose={() => setLegalPart(null)}
+                    />
+    </>
+  );
+
   return (
     <div className="min-h-screen w-full flex flex-col bg-space-dark-950 text-white animate-fade-in relative overflow-auto">
       <Header
@@ -582,7 +616,7 @@ export default function RegistrationDialog({
               {offerId && step !== 'success' ? <div className="mb-6 flex justify-center text-white [&_svg]:h-10 [&_svg]:w-auto [&_svg]:max-w-full [&_svg]:overflow-visible" data-testid="register-offer-word"><OfferWordmark offer={offerId} label={offerWord ?? ''} /></div> : null}
 
               {/* Indicateur d'avancement : une pastille par étape, reliées par une barre qui se remplit */}
-              {step !== 'success' && (
+              {step !== 'success' && !noName && (
                 <div className="auth-stepper mb-8" data-testid="register-stepper" aria-label={t('register.progress', 'Progress')}>
                   {(['name', 'email', 'password', 'phone', 'terms', 'verification'] as const).filter((s) => !(noName && s === 'name')).map((s, idx, all) => {
                     const currentIdx = all.indexOf(step as (typeof all)[number]);
@@ -613,7 +647,7 @@ export default function RegistrationDialog({
                 </h2>
                 <p className="text-slate-400 text-sm">
                   {step === 'name' ? t('register.descName', "Let's get to know you.") :
-                    step === 'email' ? t('register.descEmail', 'Where should we send updates?') :
+                    step === 'email' ? noName ? t('register.descEmailOnly', 'Your email is all we need to get started.') : t('register.descEmail', 'Where should we send updates?') :
                       step === 'password' ? t('register.descPassword', 'Protect your account.') :
                         step === 'phone' ? t('register.descPhone', 'For account security.') :
                           step === 'terms' ? t('register.descTerms', 'Review our policies.') :
@@ -664,6 +698,7 @@ export default function RegistrationDialog({
                       />
                     </div>
                     {errors.email && <p className="text-red-400 text-sm pl-2">{errors.email}</p>}
+                    {noName ? legalConsent : null}
                   </div>
                 )}
 
@@ -752,34 +787,7 @@ export default function RegistrationDialog({
                       </div>
                     </div>
 
-                    <p className="text-sm text-slate-300 leading-relaxed pl-1">
-                      <Trans
-                        i18nKey="register.termsByClick"
-                        defaults="By creating your account, you accept the <terms>Terms of Use</terms> and the <privacy>Privacy Policy</privacy>."
-                        components={{
-                          terms: (
-                            <button
-                              type="button"
-                              onClick={() => setLegalPart(0)}
-                              className="text-harx-400 underline underline-offset-2 hover:text-harx-300"
-                            />
-                          ),
-                          privacy: (
-                            <button
-                              type="button"
-                              onClick={() => setLegalPart(2)}
-                              className="text-harx-400 underline underline-offset-2 hover:text-harx-300"
-                            />
-                          ),
-                        }}
-                      />
-                    </p>
-                    <LegalViewerModal
-                      open={legalPart !== null}
-                      audience={legalAudience}
-                      initialPart={legalPart ?? 0}
-                      onClose={() => setLegalPart(null)}
-                    />
+                    {legalConsent}
                   </div>
                 )}
 
@@ -859,7 +867,7 @@ export default function RegistrationDialog({
                       <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
                     ) : (
                       <>
-                        <span>{step === 'terms' ? t('register.btnCreateAccount', 'Create Account') : step === 'verification' ? t('register.btnVerifyComplete', 'Verify & Complete') : t('register.btnContinue', 'Continue')}</span>
+                        <span>{step === 'terms' || (noName && step === 'email') ? t('register.btnCreateAccount', 'Create Account') : step === 'verification' ? t('register.btnVerifyComplete', 'Verify & Complete') : t('register.btnContinue', 'Continue')}</span>
                         <ArrowRight className="h-5 w-5" />
                       </>
                     )}

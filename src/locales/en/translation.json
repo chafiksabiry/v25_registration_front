@@ -362,6 +362,7 @@
     "titleSuccess": "Success",
     "descName": "Let's get to know you.",
     "descEmail": "Where should we send updates?",
+    "descEmailOnly": "Your email is all we need to get started.",
     "descPassword": "Protect your account.",
     "descPhone": "For account security.",
     "descTerms": "Review our policies.",
