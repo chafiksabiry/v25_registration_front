@@ -1,3 +1,5 @@
+import type { AccountOffer } from './accountOfferUtils';
+
 export type AdminUserRow = {
   _id: string;
   fullName: string;
@@ -11,6 +13,7 @@ export type AdminUserRow = {
   displayPhone?: string;
   industry?: string | null;
   profileCreatedAt?: string;
+  accountOffer?: AccountOffer | null;
 };
 
 export function rowName(user: AdminUserRow) {

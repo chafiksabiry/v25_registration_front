@@ -83,8 +83,8 @@ describe('offre réelle du compte (admin)', () => {
   it('détail technique discret et filtre « offre »', () => {
     expect(legacyTypeDetail('call-center', 'callcentre')).toBe('Détail technique : type call-center, produit callcentre');
     expect(legacyTypeDetail(null, null)).toBeNull();
-    expect(OFFER_FILTERS.map((f) => f.value)).toEqual(['all', 'nomad', 'cloud', 'unknown']);
-    expect(OFFER_FILTERS.map((f) => f.label)).toEqual(['Toutes', 'NOMAD', 'CLOUD', 'Offre inconnue']);
+    expect(OFFER_FILTERS.map((f) => f.value)).toEqual(['all', 'nomad', 'expat', 'traveler', 'cloud', 'unknown']);
+    expect(OFFER_FILTERS.map((f) => f.label)).toEqual(['Toutes', 'NOMAD', 'EXPAT', 'TRAVELER', 'CLOUD', 'Offre inconnue']);
   });
 
   it('carte Profil NOMAD : logo NOMAD et informations du profil', () => {
@@ -98,5 +98,22 @@ describe('offre réelle du compte (admin)', () => {
     expect(html).toContain('Amine');
     expect(html).toContain('+33600000000');
     expect(html).not.toContain('Aucun profil');
+  });
+
+  it('EXPAT et TRAVELER : leur propre logo, jamais NOMAD', () => {
+    for (const [variant, name] of [['expat', 'EXPAT'], ['traveler', 'TRAVELER']] as const) {
+      expect(accountOfferLabel({ offer: 'nomad', variant })).toBe(name);
+      const html = badge({ offer: 'nomad', variant });
+      expect(html).toContain(`<span class="sr-only">${name}</span>`);
+      expect(html).not.toContain('NOMAD');
+    }
+  });
+
+  it('aucune liste de l’administration n’affiche le type historique sans passer par l’offre', async () => {
+    const { readFileSync, readdirSync } = await import('node:fs');
+    const dir = 'src/components/admin';
+    const pages = readdirSync(dir).filter((f) => f.endsWith('.tsx') && /\browTypeUserLabel\(/.test(readFileSync(`${dir}/${f}`, 'utf8')));
+    expect(pages).toContain('AdminDashboardPage.tsx');
+    for (const f of pages) expect(readFileSync(`${dir}/${f}`, 'utf8'), f).toContain('showsAccountOffer(');
   });
 });

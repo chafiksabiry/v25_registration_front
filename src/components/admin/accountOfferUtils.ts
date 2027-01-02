@@ -5,12 +5,15 @@
  * Noms figés (NON-REGRESSION) : NOMAD, CLOUD ; produits Receptionist, Entreprise, Contact Centre. Jamais traduits.
  */
 export type AccountOfferId = 'nomad' | 'cloud';
+export type NomadVariant = 'expat' | 'traveler';
 export type CloudProductId = 'receptionist' | 'entreprise' | 'contact_centre';
 
 export type AccountOffer = {
   offer: AccountOfferId | null;
   product?: CloudProductId | string | null;
   source?: 'subscription' | 'accountProfile' | null;
+  /** EXPAT ou TRAVELER : offres à part (même parcours que NOMAD côté serveur), jamais affichées NOMAD. */
+  variant?: NomadVariant | null;
   /** Pass NOMAD Traveler (21 jours, paiement unique) : présent et vrai seulement pour un tel compte (fiche admin). */
   traveler?: boolean;
   /** Pass Traveler terminé (date de fin passée ou pass clos), calculé par le serveur à chaque lecture. */
@@ -27,6 +30,12 @@ export const isTravelerPassEnded = (value: AccountOffer | null | undefined): boo
 
 export const OFFER_NAMES: Record<AccountOfferId, string> = { nomad: 'NOMAD', cloud: 'CLOUD' };
 
+export const VARIANT_NAMES: Record<NomadVariant, string> = { expat: 'EXPAT', traveler: 'TRAVELER' };
+
+/** EXPAT ou TRAVELER pour un compte du parcours NOMAD ; null pour NOMAD et CLOUD. */
+export const nomadVariantOf = (value: AccountOffer | null | undefined): NomadVariant | null =>
+  value?.offer === 'nomad' && (value.variant === 'expat' || value.variant === 'traveler') ? value.variant : null;
+
 export const CLOUD_PRODUCT_NAMES: Record<CloudProductId, string> = {
   receptionist: 'Receptionist',
   entreprise: 'Entreprise',
@@ -35,11 +44,13 @@ export const CLOUD_PRODUCT_NAMES: Record<CloudProductId, string> = {
 
 export const UNKNOWN_OFFER_LABEL = 'Offre inconnue';
 
-export type OfferFilter = 'all' | AccountOfferId | 'unknown';
+export type OfferFilter = 'all' | AccountOfferId | NomadVariant | 'unknown';
 
 export const OFFER_FILTERS: { value: OfferFilter; label: string }[] = [
   { value: 'all', label: 'Toutes' },
   { value: 'nomad', label: OFFER_NAMES.nomad },
+  { value: 'expat', label: VARIANT_NAMES.expat },
+  { value: 'traveler', label: VARIANT_NAMES.traveler },
   { value: 'cloud', label: OFFER_NAMES.cloud },
   { value: 'unknown', label: UNKNOWN_OFFER_LABEL },
 ];
@@ -59,6 +70,8 @@ export function cloudProductName(product: string | null | undefined): string | n
 export function accountOfferLabel(value: AccountOffer | null | undefined): string {
   const { offer, product } = normalizeAccountOffer(value);
   if (!offer) return UNKNOWN_OFFER_LABEL;
+  const variant = nomadVariantOf(value);
+  if (variant) return VARIANT_NAMES[variant];
   const name = offer === 'cloud' ? cloudProductName(product) : null;
   return name ? `${OFFER_NAMES[offer]} · ${name}` : OFFER_NAMES[offer];
 }

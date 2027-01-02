@@ -7,6 +7,8 @@ import AdminUserFilters, {
   type TypeFilter,
   type VerifiedFilter,
 } from './AdminUserFilters';
+import AccountOfferBadge from './AccountOfferBadge';
+import { showsAccountOffer } from './accountOfferUtils';
 import { type AdminUserRow, rowEmail, rowName, rowTypeUserLabel } from './adminUserRowUtils';
 
 type Stats = {
@@ -168,7 +170,13 @@ export default function AdminDashboardPage() {
                             <p className="text-xs text-slate-400 mt-0.5">Connexion: {user.email}</p>
                           )}
                       </td>
-                      <td className="px-6 py-3">{rowTypeUserLabel(user.typeUser, t)}</td>
+                      <td className="px-6 py-3">
+                        {showsAccountOffer(user.typeUser, user.accountOffer) ? (
+                          <AccountOfferBadge value={user.accountOffer} />
+                        ) : (
+                          rowTypeUserLabel(user.typeUser, t)
+                        )}
+                      </td>
                       <td className="px-6 py-3">{user.isVerified ? 'Oui' : 'Non'}</td>
                     </tr>
                   ))}

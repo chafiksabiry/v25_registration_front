@@ -172,7 +172,7 @@ export const adminApi = {
     /** Statut du compte : actif ou désactivé (maquette A1). */
     status?: 'active' | 'disabled';
     /** Offre réelle du compte : nomad, cloud ou unknown (offre inconnue). */
-    offer?: 'nomad' | 'cloud' | 'unknown';
+    offer?: 'nomad' | 'expat' | 'traveler' | 'cloud' | 'unknown';
     /** Parcours d'inscription : finished, unrecorded ou stuck:<étape> (dernière étape atteinte). */
     journey?: string;
   }) => {

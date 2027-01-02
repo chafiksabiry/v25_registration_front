@@ -12,7 +12,7 @@ export type FollowupRow = {
   userId: string;
   name: string | null;
   email: string;
-  offer: 'nomad' | 'cloud' | 'taas' | 'rep' | null;
+  offer: 'nomad' | 'expat' | 'traveler' | 'cloud' | 'taas' | 'rep' | null;
   lastStep: string | null;
   nextStep: string | null;
   blockedSince: string | null;
@@ -22,10 +22,12 @@ export type FollowupRow = {
   stopReason?: string | null;
 };
 
-type OfferFilter = 'all' | 'nomad' | 'cloud' | 'taas' | 'rep';
+type OfferFilter = 'all' | 'nomad' | 'expat' | 'traveler' | 'cloud' | 'taas' | 'rep';
 const OFFER_FILTERS: Array<{ key: OfferFilter; label: string }> = [
   { key: 'all', label: 'Toutes' },
   { key: 'nomad', label: 'NOMAD' },
+  { key: 'expat', label: 'EXPAT' },
+  { key: 'traveler', label: 'TRAVELER' },
   { key: 'cloud', label: 'CLOUD' },
   { key: 'taas', label: 'TAAS' },
   { key: 'rep', label: 'Agents' },
@@ -39,6 +41,7 @@ function since(iso: string | null) {
 }
 
 function offerCell(offer: FollowupRow['offer']) {
+  if (offer === 'expat' || offer === 'traveler') return <AccountOfferBadge value={{ offer: 'nomad', variant: offer }} size="md" />;
   if (offer === 'nomad' || offer === 'cloud') return <AccountOfferBadge value={{ offer, product: null }} size="md" />;
   return offer === 'taas' ? 'TAAS' : offer === 'rep' ? 'Agent' : '—';
 }

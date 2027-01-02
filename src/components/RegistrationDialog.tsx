@@ -301,7 +301,7 @@ export default function RegistrationDialog({
       created = await auth.nomadSignup({
         email: formData.email.trim(),
         termsAccepted: true,
-        signup: signupJourneyFor({ pathname: window.location.pathname, plan: readPendingPlan(), nomadVisitor: true, lang: i18n.language }),
+        signup: signupJourneyFor({ pathname: window.location.pathname, plan: readPendingPlan(), nomadVisitor: true, traveler: isTravelerVisitor(), lang: i18n.language }),
       });
     } catch (error) {
       const code = (error as { response?: { data?: { code?: string } } }).response?.data?.code;
@@ -435,6 +435,7 @@ export default function RegistrationDialog({
                   pathname: window.location.pathname,
                   plan: readPendingPlan(),
                   nomadVisitor: isNomadVisitor(),
+                  traveler: isTravelerVisitor(),
                   lang: i18n.language,
                 }),
               });

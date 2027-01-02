@@ -22,6 +22,7 @@ export type SignupJourneySummary = {
   recorded: boolean;
   signup: {
     offer: 'nomad' | 'cloud' | 'taas' | null;
+    variant?: 'expat' | 'traveler' | null;
     product: 'receptionist' | 'entreprise' | 'contact_centre' | null;
     entry: string | null;
     lang?: string | null;

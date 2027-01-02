@@ -28,4 +28,11 @@ describe('parcours d’entrée envoyé avec l’inscription', () => {
     expect(signupJourneyFor({ pathname: '/auth/register', plan: null, nomadVisitor: false })).toMatchObject({ offer: null, product: null, lang: null });
     expect(signupJourneyFor({ pathname: '/auth/register', plan: 'accueil', nomadVisitor: false })).toMatchObject({ offer: 'cloud', product: 'receptionist' });
   });
+
+  it('EXPAT et TRAVELER : parcours NOMAD, offre choisie envoyée à part', () => {
+    const at = { pathname: '/nomad/inscription', nomadVisitor: true };
+    expect(signupJourneyFor({ ...at, plan: 'nomad_expat' })).toMatchObject({ offer: 'nomad', variant: 'expat' });
+    expect(signupJourneyFor({ ...at, plan: null, traveler: true })).toMatchObject({ offer: 'nomad', variant: 'traveler' });
+    expect(signupJourneyFor({ ...at, plan: 'nomad_solo' })).not.toHaveProperty('variant');
+  });
 });
