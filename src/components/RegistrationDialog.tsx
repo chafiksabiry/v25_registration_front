@@ -103,6 +103,8 @@ export default function RegistrationDialog({
   const activeOffer = OFFERS.find((o) => o.id === activeMark({ telephony: telephonyContext, nomad: telephonyContext && isNomadVisitor() }));
   const offerWord = activeOffer?.acronym ?? null;
   const offerId = activeOffer && ['taas', 'cloud', 'nomad'].includes(activeOffer.id) ? (activeOffer.id as 'taas' | 'cloud' | 'nomad') : null;
+  // EXPAT est une offre à part : son logo, jamais celui de NOMAD.
+  const expatOffer = offerId === 'nomad' && readPendingPlan() === 'nomad_expat';
   const legalAudience = defaultUserType === 'rep' ? 'rep' : defaultUserType === 'call-center' ? 'callcenter' : 'company';
   const syncedBrowserStep = useRef(false);
   // Opération « 1 mois offert » (recette) : code d'invitation facultatif, inscription NOMAD seulement, masqué si l'opération est fermée.
@@ -655,7 +657,7 @@ export default function RegistrationDialog({
               )}
 
               {/* Logo de l'offre (TAAS, CLOUD ou NOMAD), le même que sur la première page harx.ai, centré au-dessus des étapes (retour du fondateur 22/11). */}
-              {offerId && step !== 'success' ? <div className="mb-6 flex justify-center text-white [&_svg]:h-10 [&_svg]:w-auto [&_svg]:max-w-full [&_svg]:overflow-visible" data-testid="register-offer-word"><OfferWordmark offer={offerId} label={offerWord ?? ''} /></div> : null}
+              {offerId && step !== 'success' ? <div className="mb-6 flex justify-center text-white [&_svg]:h-10 [&_svg]:w-auto [&_svg]:max-w-full [&_svg]:overflow-visible" data-testid="register-offer-word"><OfferWordmark offer={expatOffer ? 'expat' : offerId} label={expatOffer ? 'EXPAT' : offerWord ?? ''} /></div> : null}
 
               {/* Indicateur d'avancement : une pastille par étape, reliées par une barre qui se remplit */}
               {step !== 'success' && !noName && (

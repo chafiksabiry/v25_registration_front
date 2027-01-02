@@ -141,7 +141,7 @@ describe('écrans de la porte Receptionist : logo CLOUD, onglet « HARX CLOUD »
   });
   it('étape 2 : le logo de l’offre (CLOUD) est déjà au-dessus des étapes (RegistrationDialog, pastille CLOUD)', () => {
     const src = read('../components/RegistrationDialog.tsx');
-    expect(src).toMatch(/data-testid="register-offer-word"><OfferWordmark offer=\{offerId\}/);
+    expect(src).toMatch(/data-testid="register-offer-word"><OfferWordmark offer=\{expatOffer \? 'expat' : offerId\}/);
   });
   it('routes et onglet « HARX CLOUD »', () => {
     const router = read('../router.tsx');

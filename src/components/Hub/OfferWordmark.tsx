@@ -2,7 +2,7 @@ import React from 'react';
 import { WORDMARKS, WORDMARK_STROKE_WIDTH } from '../../config/offerWordmarks';
 
 interface OfferWordmarkProps {
-  offer: 'taas' | 'cloud' | 'nomad';
+  offer: 'taas' | 'cloud' | 'nomad' | 'expat';
   /** Texte lisible (TAAS / CLOUD / NOMAD) pour lecteurs d'écran et référencement ; le dessin est décoratif. */
   label: string;
 }

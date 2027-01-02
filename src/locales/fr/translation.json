@@ -27,6 +27,15 @@
     "point3": "Journal de vos appels, répondeur avec transcription et résumé des messages par l'IA",
     "point4": "Un abonnement, puis vous payez ce que vous consommez"
   },
+  "callcentreBrandExpat": {
+    "title1": "Le numéro de votre pays,",
+    "title2": "là où vous vivez",
+    "desc": "Créez votre compte, choisissez un numéro de votre pays d’origine et restez joignable depuis l’étranger, appels et SMS compris.",
+    "point1": "Un numéro de votre pays d’origine",
+    "point2": "100 minutes d’appels reçus et 60 minutes d’appels émis par mois",
+    "point3": "50 SMS reçus et 10 envoyés par mois, avec un numéro compatible SMS",
+    "point4": "Dans l’app HARX Nomad (iPhone et Android) et depuis votre navigateur"
+  },
   "callcentreBrandAccueil": {
     "title1": "L'accueil téléphonique de votre entreprise,",
     "title2": "assuré en quelques minutes",
