@@ -32,7 +32,7 @@ export const auth = {
   },
 
   /** NOMAD et EXPAT : compte ouvert avec l'e-mail seul (ni nom, ni mot de passe, ni code) ; le reste est demandé à l'activation. */
-  nomadSignup: async (data: { email: string; termsAccepted: true; signup?: SignupJourney }) => {
+  nomadSignup: async (data: { email: string; termsAccepted: true; signup?: SignupJourney; metaEventId?: string; marketingConsent?: boolean; fbp?: string; fbc?: string; sourceUrl?: string; attribution?: Record<string, string> }) => {
     const response = await api.post('/auth/nomad/signup', data);
     return response.data.data as { token: string; userId: string };
   },

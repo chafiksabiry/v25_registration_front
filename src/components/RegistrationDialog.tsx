@@ -17,7 +17,7 @@ import {
 import { clearSessionUserId, isSessionActive, syncSessionUserIdCookie } from '../lib/authRedirect';
 import { canGoBackInHistory } from '../hooks/useHistoryBack';
 import { hardNavigate } from '../lib/appNavigation';
-import { isCallcentreProduct, isNomadVisitor, isTravelerVisitor, readPendingPlan, telephonySignupDestination } from '../lib/product';
+import { isCallcentreProduct, isNomadVisitor, keepsFullSignup, readPendingPlan, telephonySignupDestination } from '../lib/product';
 import { signupJourneyFor } from '../lib/signupJourney';
 import { isCloudReceptionistAccountPath } from '../lib/cloudReceptionist';
 import { OFFERS, activeMark } from '../config/offers';
@@ -60,7 +60,7 @@ export default function RegistrationDialog({
   // NOMAD et EXPAT (décision du fondateur, 02/01/2027) : le nom n'est plus demandé, il est lu sur le document envoyé à la mise en route.
   // Un seul écran : l'e-mail. Mot de passe, téléphone et code sont demandés à l'activation, après le paiement.
   // TAAS, CLOUD, REPS et NOMAD Traveler gardent l'inscription complète.
-  const noName = (defaultUserType === 'call-center' || (defaultUserType === undefined && isCallcentreProduct())) && isNomadVisitor() && !isTravelerVisitor();
+  const noName = (defaultUserType === 'call-center' || (defaultUserType === undefined && isCallcentreProduct())) && isNomadVisitor() && !keepsFullSignup();
   const firstStep: RegisterFormStep = noName ? 'email' : 'name';
   const urlStep = stepFromSearch(readBrowserSearchStep() || searchParams.get('step'));
   const step: Step = noName ? 'email' : urlStep;
@@ -280,10 +280,13 @@ export default function RegistrationDialog({
     setIsLoading(true);
     setExistingAccount(false);
     let created: { token: string; userId: string };
+    const metaCtx = metaSignUpContext();
     try {
       created = await auth.nomadSignup({
         email: formData.email.trim(),
         termsAccepted: true,
+        ...metaCtx,
+        attribution: signUpAttribution(capturedOrigin.current),
         signup: signupJourneyFor({ pathname: window.location.pathname, plan: readPendingPlan(), nomadVisitor: true, lang: i18n.language }),
       });
     } catch (error) {
@@ -309,7 +312,7 @@ export default function RegistrationDialog({
       });
     }
     try { localStorage.removeItem('pendingUserType'); sessionStorage.removeItem('pendingRegistration'); } catch { /* stockage indisponible */ }
-    trackSignUpConversion('call-center');
+    trackSignUpConversion('call-center', metaCtx.metaEventId);
     hardNavigate(telephonySignupDestination());
   };
 

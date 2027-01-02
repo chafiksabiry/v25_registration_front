@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
-import { CALLCENTRE_PATH, companyWorkspacePath, isTravelerVisitor } from './product';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { CALLCENTRE_PATH, companyWorkspacePath, isTravelerVisitor, keepsFullSignup } from './product';
 
 describe('companyWorkspacePath (arbitrage 12)', () => {
   it('envoie un compte Call Center vers /telephony, plus jamais vers /call-center', () => {
@@ -34,5 +34,22 @@ describe('isTravelerVisitor : Traveler garde l’inscription complète, NOMAD et
     pending = 'nomad_traveler';
     expect(isTravelerVisitor()).toBe(true);
     vi.unstubAllGlobals();
+  });
+});
+
+describe('keepsFullSignup : en production, NOMAD seul passe à l’e-mail seul', () => {
+  const setup = (entries: Record<string, string>) => vi.stubGlobal('localStorage', { getItem: (k: string) => entries[k] ?? null });
+  afterEach(() => vi.unstubAllGlobals());
+  it('EXPAT et Traveler gardent l’inscription complète', () => {
+    setup({ harx_cc_pending_plan: 'nomad_expat' });
+    expect(keepsFullSignup()).toBe(true);
+    setup({ harx_pending_offer: 'nomad_traveler' });
+    expect(keepsFullSignup()).toBe(true);
+  });
+  it('NOMAD : e-mail seul', () => {
+    setup({ harx_cc_pending_plan: 'nomad_solo' });
+    expect(keepsFullSignup()).toBe(false);
+    setup({});
+    expect(keepsFullSignup()).toBe(false);
   });
 });

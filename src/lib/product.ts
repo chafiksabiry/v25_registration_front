@@ -200,3 +200,9 @@ export function isTravelerVisitor(): boolean {
     return false;
   }
 }
+
+/** EXPAT sur la nouvelle inscription (e-mail seul, le reste après le paiement) : à passer à `true` quand le fondateur l'aura validée. */
+export const EXPAT_EMAIL_ONLY: boolean = false;
+
+/** Inscription complète (nom, mot de passe, téléphone, code) : Traveler, et EXPAT en attendant cette validation (02/01/2027). */
+export const keepsFullSignup = (): boolean => isTravelerVisitor() || (!EXPAT_EMAIL_ONLY && readPendingPlan() === 'nomad_expat');
