@@ -18,7 +18,18 @@ const A = 'M2 40L24 8Q29 2 36 2H46Q53 2 58 8L80 40';
 const O = 'M22 2H46A20 20 0 0 1 46 40H22A20 20 0 0 1 22 2Z';
 const D = 'M2 2V40H40A19 19 0 0 0 40 2Z';
 
-export const WORDMARKS: Record<'taas' | 'cloud' | 'nomad', Wordmark> = {
+export const WORDMARKS: Record<'taas' | 'cloud' | 'nomad' | 'expat', Wordmark> = {
+  // EXPAT : mêmes lettres que le portail (src/config/offerWordmarks.ts).
+  expat: {
+    viewBox: '-6 -6 447 52',
+    paths: [
+      { d: 'M66 2H2V40H66M2 21H56' },
+      { transform: 'translate(94 0)', d: 'M2 2L66 40M66 2L2 40' },
+      { transform: 'translate(188 0)', d: 'M2 40V2H44A10.5 10.5 0 0 1 44 23H2' },
+      { transform: 'translate(267 0)', d: A },
+      { transform: 'translate(369 0)', d: 'M2 2H66M34 2V40' },
+    ],
+  },
   nomad: {
     viewBox: '-6 -6 482 52',
     paths: [

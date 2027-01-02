@@ -45,7 +45,7 @@ export function BrandText({ callCentre = false, kind }: { callCentre?: boolean; 
   // Texte propre à l'offre choisie sur la page d'accueil ; sans offre connue, Nomad Solo (profil mémorisé) ou le texte d'entreprise.
   const plan = readPendingPlan();
   // Adresse NOMAD (/nomad/inscription, /nomad/connexion) : texte Nomad Solo quelle que soit l'offre mémorisée (isNomadVisitor lit l'adresse d'abord).
-  const ns = isNomadVisitor() ? 'callcentreBrandSolo'
+  const ns = isNomadVisitor() ? (plan === 'nomad_expat' ? 'callcentreBrandExpat' : 'callcentreBrandSolo')
     : plan === 'accueil' ? 'callcentreBrandAccueil'
     : plan === 'full_scope' ? 'callcentreBrandFullScope'
     : plan === 'multi_clients' ? 'callcentreBrandMulti'

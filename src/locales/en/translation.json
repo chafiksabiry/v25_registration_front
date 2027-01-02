@@ -27,6 +27,15 @@
     "point3": "Your call log, and voicemail messages transcribed and summarized by AI",
     "point4": "One subscription, then pay for what you use"
   },
+  "callcentreBrandExpat": {
+    "title1": "Your home-country number,",
+    "title2": "wherever you live",
+    "desc": "Create your account, choose a number from your home country and stay reachable from abroad, calls and texts included.",
+    "point1": "A number from your home country",
+    "point2": "100 minutes of incoming and 60 minutes of outgoing calls a month",
+    "point3": "50 texts received and 10 sent a month, with a text-enabled number",
+    "point4": "In the HARX Nomad app (iPhone and Android) and from your browser"
+  },
   "callcentreBrandAccueil": {
     "title1": "Your company's phone reception,",
     "title2": "up and running in minutes",

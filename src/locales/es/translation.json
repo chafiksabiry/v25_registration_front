@@ -27,6 +27,15 @@
     "point3": "Su registro de llamadas y los mensajes del buzón de voz transcritos y resumidos por IA",
     "point4": "Una suscripción y luego paga por lo que utiliza"
   },
+  "callcentreBrandExpat": {
+    "title1": "El número de su país,",
+    "title2": "allí donde vive",
+    "desc": "Cree su cuenta, elija un número de su país de origen y siga localizable desde el extranjero, con llamadas y SMS incluidos.",
+    "point1": "Un número de su país de origen",
+    "point2": "100 minutos de llamadas recibidas y 60 de llamadas realizadas al mes",
+    "point3": "50 SMS recibidos y 10 enviados al mes, con un número compatible con SMS",
+    "point4": "En la app HARX Nomad (iPhone y Android) y desde su navegador"
+  },
   "callcentreBrandAccueil": {
     "title1": "La recepción telefónica de su empresa,",
     "title2": "en marcha en minutos",
