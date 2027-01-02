@@ -302,15 +302,6 @@ export default function RegistrationDialog({
     }
     setToken(created.token);
     syncSessionUserIdCookie(created.token);
-    if (invite.open) {
-      await saveInviteCodeAfterSignup({
-        api: invite.api,
-        state: invite.stateForSave(),
-        token: created.token,
-        session: (() => { try { return sessionStorage; } catch { return undefined; } })(),
-        local: (() => { try { return localStorage; } catch { return undefined; } })(),
-      });
-    }
     try { localStorage.removeItem('pendingUserType'); sessionStorage.removeItem('pendingRegistration'); } catch { /* stockage indisponible */ }
     trackSignUpConversion('call-center', metaCtx.metaEventId);
     hardNavigate(telephonySignupDestination());
@@ -705,7 +696,6 @@ export default function RegistrationDialog({
                       </button>
                     ) : null}
                     {noName && emailNotice ? <p role="status" className="rounded-xl border border-green-900/50 bg-green-950/30 p-4 text-sm text-slate-200" data-testid="nomad-resume-sent">{emailNotice}</p> : null}
-                    {noName && invite.open ? <InviteCodeField invite={invite} /> : null}
                     {noName ? legalConsent : null}
                   </div>
                 )}
