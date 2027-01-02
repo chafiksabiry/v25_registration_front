@@ -38,6 +38,12 @@ export const auth = {
     return response.data;
   },
 
+  /** NOMAD et EXPAT : compte ouvert avec l'e-mail seul (ni nom, ni mot de passe, ni code) ; le reste est demandé à l'activation. */
+  nomadSignup: async (data: { email: string; termsAccepted: true; signup?: SignupJourney }) => {
+    const response = await api.post('/auth/nomad/signup', data);
+    return response.data.data as { token: string; userId: string };
+  },
+
   checkEmail: async (email: string) => {
     const response = await api.post('/auth/check-email', { email });
     return response.data as { available: boolean; message?: string };

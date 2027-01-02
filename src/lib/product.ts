@@ -189,3 +189,12 @@ export function isNomadVisitor(pathname: string = currentPathname()): boolean {
     return false;
   }
 }
+
+/** Offre NOMAD Traveler choisie (clé écrite par le portail au clic, même origine) : elle garde l'inscription complète. */
+export function isTravelerVisitor(): boolean {
+  try {
+    return localStorage.getItem('harx_pending_offer') === 'nomad_traveler';
+  } catch {
+    return false;
+  }
+}
