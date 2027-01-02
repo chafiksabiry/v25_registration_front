@@ -191,3 +191,18 @@ export function isNomadVisitor(pathname: string = currentPathname()): boolean {
     return false;
   }
 }
+
+/** Offre NOMAD Traveler choisie (clé écrite par le portail au clic, même origine) : elle garde l'inscription complète. */
+export function isTravelerVisitor(): boolean {
+  try {
+    return localStorage.getItem('harx_pending_offer') === 'nomad_traveler';
+  } catch {
+    return false;
+  }
+}
+
+/** EXPAT sur la nouvelle inscription (e-mail seul, le reste après le paiement) : à passer à `true` quand le fondateur l'aura validée. */
+export const EXPAT_EMAIL_ONLY: boolean = false;
+
+/** Inscription complète (nom, mot de passe, téléphone, code) : Traveler, et EXPAT en attendant cette validation (02/01/2027). */
+export const keepsFullSignup = (): boolean => isTravelerVisitor() || (!EXPAT_EMAIL_ONLY && readPendingPlan() === 'nomad_expat');
