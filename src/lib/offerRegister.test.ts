@@ -116,6 +116,15 @@ describe('adresses NOMAD de connexion et d’inscription (24/11/2026)', () => {
     expect(isCallcentreProduct()).toBe(true);
   });
 
+  it('EXPAT choisi sur la page NOMAD : gardé à l’inscription, jamais remplacé par NOMAD', () => {
+    vi.stubGlobal('localStorage', memoryStorage({ harx_cc_pending_plan: 'nomad_expat' }));
+    vi.stubGlobal('sessionStorage', memoryStorage());
+    captureProductFromUrl('?utm_source=ads', '/nomad/inscription');
+    rememberNomadSoloOffer('?step=email');
+    expect(localStorage.getItem('harx_cc_pending_plan')).toBe('nomad_expat');
+    expect(localStorage.getItem('harx_cc_pending_profile')).toBe('solo');
+  });
+
   it('/nomad/inscription mémorise l’offre Nomad Solo comme le relais /telephony/start?profil=solo (connexion : rien)', () => {
     vi.stubGlobal('localStorage', memoryStorage({ harx_cc_pending_plan: 'accueil', harx_cc_pending_name: 'Ancien centre', harx_cc_pending_price: 'price_old' }));
     vi.stubGlobal('sessionStorage', memoryStorage());

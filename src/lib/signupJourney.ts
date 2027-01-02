@@ -14,6 +14,7 @@ export type SignupJourney = { offer: SignupOffer | null; product: SignupProduct 
 
 const PLAN_JOURNEY: Record<TelephonyPlan, { offer: SignupOffer; product: SignupProduct | null }> = {
   nomad_solo: { offer: 'nomad', product: null },
+  nomad_expat: { offer: 'nomad', product: null },
   accueil: { offer: 'cloud', product: 'receptionist' },
   full_scope: { offer: 'cloud', product: 'entreprise' },
   multi_clients: { offer: 'cloud', product: 'contact_centre' },
