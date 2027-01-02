@@ -18,7 +18,7 @@ const A = 'M2 40L24 8Q29 2 36 2H46Q53 2 58 8L80 40';
 const O = 'M22 2H46A20 20 0 0 1 46 40H22A20 20 0 0 1 22 2Z';
 const D = 'M2 2V40H40A19 19 0 0 0 40 2Z';
 
-export const WORDMARKS: Record<'taas' | 'cloud' | 'nomad' | 'expat', Wordmark> = {
+export const WORDMARKS: Record<'taas' | 'cloud' | 'nomad' | 'expat' | 'traveler', Wordmark> = {
   // EXPAT : mêmes lettres que le portail (src/config/offerWordmarks.ts).
   expat: {
     viewBox: '-6 -6 447 52',
@@ -28,6 +28,20 @@ export const WORDMARKS: Record<'taas' | 'cloud' | 'nomad' | 'expat', Wordmark> =
       { transform: 'translate(188 0)', d: 'M2 40V2H44A10.5 10.5 0 0 1 44 23H2' },
       { transform: 'translate(267 0)', d: A },
       { transform: 'translate(369 0)', d: 'M2 2H66M34 2V40' },
+    ],
+  },
+  // TRAVELER : mêmes lettres que le portail.
+  traveler: {
+    viewBox: '-6 -6 738 52',
+    paths: [
+      { d: 'M2 2H66M34 2V40' },
+      { transform: 'translate(94 0)', d: 'M2 40V2H44A10.5 10.5 0 0 1 44 23H2M40 23L66 40' },
+      { transform: 'translate(184 0)', d: A },
+      { transform: 'translate(286 0)', d: 'M2 2L24 34Q29 40 36 40H46Q53 40 58 34L80 2' },
+      { transform: 'translate(390 0)', d: 'M66 2H2V40H66M2 21H56' },
+      { transform: 'translate(484 0)', d: 'M2 2V40H56' },
+      { transform: 'translate(566 0)', d: 'M66 2H2V40H66M2 21H56' },
+      { transform: 'translate(660 0)', d: 'M2 40V2H44A10.5 10.5 0 0 1 44 23H2M40 23L66 40' },
     ],
   },
   nomad: {

@@ -10,16 +10,17 @@ import {
   type SignupJourneySummary,
 } from './signupJourneyUtils';
 
-const OFFER_LABELS = { nomad: 'NOMAD', cloud: 'CLOUD', taas: 'TAAS' } as const;
+const OFFER_LABELS = { nomad: 'NOMAD', cloud: 'CLOUD', taas: 'TAAS', expat: 'EXPAT', traveler: 'TRAVELER' } as const;
 
 /** Offre d'entrée : logo de l'offre (OfferWordmark, jamais le nom en texte) + produit CLOUD. */
 function EntryOffer({ signup }: { signup: NonNullable<SignupJourneySummary['signup']> }) {
   if (!signup.offer) return <span className="text-slate-500">Offre non précisée</span>;
+  const shown = (signup.offer === 'nomad' && signup.variant) || signup.offer;
   const product = signup.offer === 'cloud' && signup.product ? CLOUD_PRODUCT_NAMES[signup.product] : null;
   return (
-    <span className="inline-flex items-center gap-1.5" data-testid="journey-entry-offer" data-offer={signup.offer}>
+    <span className="inline-flex items-center gap-1.5" data-testid="journey-entry-offer" data-offer={shown}>
       <span className="inline-flex [&_svg]:h-3.5 [&_svg]:w-auto [&_svg]:max-w-none [&_svg]:overflow-visible">
-        <OfferWordmark offer={signup.offer} label={OFFER_LABELS[signup.offer]} />
+        <OfferWordmark offer={shown} label={OFFER_LABELS[shown]} />
       </span>
       {product ? <span className="font-semibold">{product}</span> : null}
     </span>

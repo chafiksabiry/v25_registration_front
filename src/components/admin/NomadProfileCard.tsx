@@ -1,5 +1,6 @@
 import React from 'react';
 import { OfferWordmark } from '../Hub/OfferWordmark';
+import { VARIANT_NAMES, type NomadVariant } from './accountOfferUtils';
 import { InfoCard, formatDate } from './adminUiUtils';
 
 /** Profil NOMAD renvoyé par GET /admin/users/:id (`nomadProfile`) : informations d'affichage seulement. */
@@ -13,15 +14,15 @@ export type NomadProfile = {
   createdAt?: string | null;
 };
 
-/** Carte « Profil » d'un compte NOMAD (au lieu de « Aucun profil company ou rep »). Logo NOMAD, jamais le nom en texte. */
-export default function NomadProfileCard({ profile }: { profile: NomadProfile }) {
+/** Carte « Profil » d'un compte NOMAD (au lieu de « Aucun profil company ou rep »). Logo de l'offre, jamais le nom en texte. */
+export default function NomadProfileCard({ profile, variant = null }: { profile: NomadProfile; variant?: NomadVariant | null }) {
   return (
     <section className="admin-section space-y-4" data-testid="nomad-profile">
       <div className="pl-3">
         <h2 className="admin-section-title flex items-center gap-2">
           <span>Profil</span>
           <span className="inline-flex [&_svg]:h-4 [&_svg]:w-auto [&_svg]:max-w-none [&_svg]:overflow-visible">
-            <OfferWordmark offer="nomad" label="NOMAD" />
+            <OfferWordmark offer={variant ?? 'nomad'} label={variant ? VARIANT_NAMES[variant] : 'NOMAD'} />
           </span>
         </h2>
         <p className="admin-section-desc">Profil enregistré par le portail pour ce compte.</p>

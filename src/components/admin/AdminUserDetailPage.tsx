@@ -10,7 +10,7 @@ import { InfoCard, SectionCard, formatDate } from './adminUiUtils';
 import AdminAccountClosure, { DisabledAccountBanner } from './AdminAccountClosure';
 import { companyNumbers, isAccountDisabled } from './accountClosureUtils';
 import AccountOfferBadge from './AccountOfferBadge';
-import { isTravelerAccount, isTravelerPassEnded, legacyTypeDetail, showsAccountOffer, type AccountOffer } from './accountOfferUtils';
+import { isTravelerAccount, isTravelerPassEnded, legacyTypeDetail, nomadVariantOf, showsAccountOffer, type AccountOffer } from './accountOfferUtils';
 import NomadProfileCard, { type NomadProfile } from './NomadProfileCard';
 import SignupJourneyCard from './SignupJourneyCard';
 import RepJourneyCard from './RepJourneyCard';
@@ -266,7 +266,7 @@ export default function AdminUserDetailPage() {
       )}
 
       {!isRep && !isCompany && isNomad && detail.nomadProfile ? (
-        <NomadProfileCard profile={detail.nomadProfile} />
+        <NomadProfileCard profile={detail.nomadProfile} variant={nomadVariantOf(detail.accountOffer)} />
       ) : null}
 
       {/* Compte NOMAD sans profil lisible : pas de carte vide « Aucun profil ». */}
